@@ -27,8 +27,8 @@ import { useAppState } from "@/hooks/use-app-state";
 import { useAppTheme } from "@/theme";
 import type { WeightUnit } from "@/types/app";
 import {
-  buildReminderSchedule,
   calculateDailyWaterLitersFromFrankSuarez,
+  computeReminderCountFromDailyMl,
   computeAwakeWindowMinutes,
 } from "@/utils/hydration";
 
@@ -93,9 +93,12 @@ export default function OnboardingScreen() {
       return null;
     }
 
-    const dailyLiters = calculateDailyWaterLitersFromFrankSuarez(weightKg);
-    const { reminderCount } = buildReminderSchedule(wakeTime, sleepTime);
+    const dailyLiters = calculateDailyWaterLitersFromFrankSuarez(
+      weightKg,
+      weightUnit,
+    );
     const totalMl = Math.round(dailyLiters * 1000);
+    const reminderCount = computeReminderCountFromDailyMl(totalMl);
     const mlPerReminder = Math.round(totalMl / reminderCount);
 
     return { dailyLiters, reminderCount, mlPerReminder, awakeMinutes };
@@ -504,6 +507,9 @@ export default function OnboardingScreen() {
                       <Text style={styles.step3MetricValue}>
                         {preview.dailyLiters.toFixed(2)} L
                       </Text>
+                      <Text style={styles.step3MetricMl}>
+                        ({(preview.dailyLiters * 1000).toLocaleString()} ml)
+                      </Text>
                     </View>
                   </View>
 
@@ -513,7 +519,7 @@ export default function OnboardingScreen() {
                     </View>
                     <View style={styles.step3MetricTextWrap}>
                       <Text style={styles.step3MetricLabel}>
-                        TOMAS SUGERIDAS
+                        TOMAS (VASOS 250 ML)
                       </Text>
                       <Text style={styles.step3MetricValue}>
                         {preview.reminderCount} tomas
@@ -833,6 +839,12 @@ const styles = StyleSheet.create({
     fontSize: 30,
     fontWeight: "800",
     letterSpacing: -0.5,
+  },
+  step3MetricMl: {
+    marginTop: 2,
+    color: "#94a3b8",
+    fontSize: 12,
+    fontWeight: "700",
   },
   step3MlTile: {
     marginTop: 4,

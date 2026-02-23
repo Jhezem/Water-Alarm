@@ -2,7 +2,11 @@
 import { Platform } from 'react-native';
 
 import type { AppSettings } from '@/types/app';
-import { buildReminderScheduleForDate } from '@/utils/hydration';
+import {
+  buildReminderScheduleForDate,
+  calculateDailyWaterLitersFromFrankSuarez,
+  computeReminderCountFromDailyMl,
+} from '@/utils/hydration';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -48,6 +52,13 @@ function buildCandidatesForNext24Hours(settings: AppSettings): Date[] {
   const now = new Date();
   const horizon = new Date(now);
   horizon.setHours(horizon.getHours() + 24);
+  const dailyMl = Math.round(
+    calculateDailyWaterLitersFromFrankSuarez(
+      settings.weightKg,
+      settings.weightUnit,
+    ) * 1000,
+  );
+  const reminderCount = computeReminderCountFromDailyMl(dailyMl);
 
   const todayBase = new Date(now);
   todayBase.setHours(0, 0, 0, 0);
@@ -58,12 +69,14 @@ function buildCandidatesForNext24Hours(settings: AppSettings): Date[] {
     todayBase,
     settings.wakeTime,
     settings.sleepTime,
+    { reminderCount },
   ).times;
 
   const tomorrowTimes = buildReminderScheduleForDate(
     tomorrowBase,
     settings.wakeTime,
     settings.sleepTime,
+    { reminderCount },
   ).times;
 
   const unique = new Map<number, Date>();

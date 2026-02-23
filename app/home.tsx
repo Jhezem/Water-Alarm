@@ -37,6 +37,10 @@ function formatMl(value: number): string {
   return `${value.toLocaleString()} ml`;
 }
 
+function formatDailyGoal(liters: number, ml: number): string {
+  return `${liters.toFixed(1)} L (${ml.toLocaleString()} ml)`;
+}
+
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -169,7 +173,9 @@ export default function HomeScreen() {
           <View style={styles.metricWrap}>
             <Text style={styles.metricMain}>
               {formatMl(consumedMl)}{" "}
-              <Text style={styles.metricSub}>/ {formatMl(stats.dailyMl)}</Text>
+              <Text style={styles.metricSub}>
+                / {formatDailyGoal(stats.dailyLiters, stats.dailyMl)}
+              </Text>
             </Text>
             <Text style={styles.metricHint}>
               Siguiente recordatorio:{" "}
@@ -237,6 +243,13 @@ export default function HomeScreen() {
           <View style={styles.planRow}>
             <Text style={styles.planLabel}>Tomas restantes</Text>
             <Text style={styles.planValue}>{remainingReminderCount}</Text>
+          </View>
+
+          <View style={styles.planRow}>
+            <Text style={styles.planLabel}>Meta diaria</Text>
+            <Text style={styles.planValue}>
+              {formatDailyGoal(stats.dailyLiters, stats.dailyMl)}
+            </Text>
           </View>
 
           <View style={styles.progressTrack}>

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 import type { AppProgress, AppSettings, HydrationStats, PersistedAppState } from '@/types/app';
 import { loadPersistedState, savePersistedState, saveScheduledNotificationIds } from '@/storage/app-storage';
-import { calculateDailyWaterLitersFromFrankSuarez, buildReminderSchedule } from '@/utils/hydration';
+import { calculateDailyWaterLitersFromFrankSuarez, computeReminderCountFromDailyMl } from '@/utils/hydration';
 import { getLocalDateKey } from '@/utils/date';
 import {
   cancelNotificationsByIds,
@@ -32,9 +32,9 @@ function calculateStats(settings: AppSettings | null): HydrationStats | null {
     return null;
   }
 
-  const dailyLiters = calculateDailyWaterLitersFromFrankSuarez(settings.weightKg);
+  const dailyLiters = calculateDailyWaterLitersFromFrankSuarez(settings.weightKg, settings.weightUnit);
   const dailyMl = Math.round(dailyLiters * 1000);
-  const { reminderCount } = buildReminderSchedule(settings.wakeTime, settings.sleepTime);
+  const reminderCount = computeReminderCountFromDailyMl(dailyMl);
   const mlPerReminder = Math.round(dailyMl / reminderCount);
 
   return {
