@@ -85,7 +85,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [nextReminder, setNextReminder] = useState<Date | null>(null);
 
   const todayKey = getLocalDateKey();
-  const settings = persistedState?.settings ?? null;
+  const persistedSettings = persistedState?.settings ?? null;
+  const settings = persistedSettings
+    ? {
+        ...persistedSettings,
+        weightUnit: persistedSettings.weightUnit ?? 'kg',
+      }
+    : null;
   const progress = normalizeProgressForDate(
     persistedState?.progress ?? {
       dailyIntakeMl: 0,

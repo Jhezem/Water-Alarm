@@ -1,7 +1,7 @@
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import {
   LayoutAnimation,
@@ -126,7 +126,7 @@ export default function HomeScreen() {
 
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerTitle}>Dashboard</Text>
+          <Text style={styles.headerTitle}>Inicio</Text>
           <Text style={styles.headerSubtitle}>Mantente hidratado hoy</Text>
         </View>
 
@@ -325,27 +325,44 @@ export default function HomeScreen() {
 
               <Text style={styles.modalTitle}>Confirmar toma</Text>
               <Text style={styles.modalDescription}>
-                Cantidad sugerida: <Text style={styles.modalDescriptionAccent}>{suggestedIntakeMl} ml</Text>.
+                Cantidad sugerida:{" "}
+                <Text style={styles.modalDescriptionAccent}>
+                  {suggestedIntakeMl} ml
+                </Text>
+                .
               </Text>
-              <Text style={styles.modalDescription}>Puedes registrar otra cantidad si tomaste diferente.</Text>
+              <Text style={styles.modalDescription}>
+                Puedes registrar otra cantidad si tomaste diferente.
+              </Text>
 
               <Pressable
                 style={({ pressed }) => [pressed && styles.pressed]}
                 onPress={() => handleLogIntake(suggestedIntakeMl)}
-                disabled={isAddingIntake || suggestedIntakeMl <= 0}>
+                disabled={isAddingIntake || suggestedIntakeMl <= 0}
+              >
                 <LinearGradient
-                  colors={['#36c4f5', '#18a9e8']}
+                  colors={["#36c4f5", "#18a9e8"]}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
-                  style={styles.modalPrimaryGradient}>
+                  style={styles.modalPrimaryGradient}
+                >
                   <Text style={styles.modalPrimaryLabel}>
-                    {isAddingIntake ? 'Guardando...' : `Si, tome ${suggestedIntakeMl} ml`}
+                    {isAddingIntake
+                      ? "Guardando..."
+                      : `Si, tome ${suggestedIntakeMl} ml`}
                   </Text>
                 </LinearGradient>
               </Pressable>
 
-              <Text style={styles.modalInputLabel}>CANTIDAD PERSONALIZADA (ML)</Text>
-              <View style={[styles.modalInputWrap, customAmountError ? styles.modalInputError : null]}>
+              <Text style={styles.modalInputLabel}>
+                CANTIDAD PERSONALIZADA (ML)
+              </Text>
+              <View
+                style={[
+                  styles.modalInputWrap,
+                  customAmountError ? styles.modalInputError : null,
+                ]}
+              >
                 <TextInput
                   value={customAmount}
                   onChangeText={setCustomAmount}
@@ -356,19 +373,38 @@ export default function HomeScreen() {
                 />
                 <Text style={styles.modalInputSuffix}>ml</Text>
               </View>
-              {customAmountError ? <Text style={styles.modalError}>{customAmountError}</Text> : null}
+              {customAmountError ? (
+                <Text style={styles.modalError}>{customAmountError}</Text>
+              ) : null}
 
               <Pressable
                 style={({ pressed }) => [
                   styles.modalSecondary,
-                  (pressed || isAddingIntake || Boolean(customAmountError) || !customAmount.trim()) && styles.pressed,
+                  (pressed ||
+                    isAddingIntake ||
+                    Boolean(customAmountError) ||
+                    !customAmount.trim()) &&
+                    styles.pressed,
                 ]}
                 onPress={handleCustomConfirm}
-                disabled={isAddingIntake || Boolean(customAmountError) || !customAmount.trim()}>
-                <Text style={styles.modalSecondaryLabel}>Registrar cantidad</Text>
+                disabled={
+                  isAddingIntake ||
+                  Boolean(customAmountError) ||
+                  !customAmount.trim()
+                }
+              >
+                <Text style={styles.modalSecondaryLabel}>
+                  Registrar cantidad
+                </Text>
               </Pressable>
 
-              <Pressable style={({ pressed }) => [styles.modalGhost, pressed && styles.pressed]} onPress={closeModal}>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.modalGhost,
+                  pressed && styles.pressed,
+                ]}
+                onPress={closeModal}
+              >
                 <Text style={styles.modalGhostLabel}>Cancelar</Text>
               </Pressable>
             </GlassCard>
@@ -575,6 +611,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(2,6,23,0.72)",
     justifyContent: "center",
     paddingHorizontal: theme.spacing.md,
+    alignItems: "center",
   },
   modalSheetWrap: {
     gap: 10,
@@ -593,6 +630,7 @@ const styles = StyleSheet.create({
     paddingVertical: 22,
     backgroundColor: "rgba(23,35,58,0.93)",
     borderColor: "rgba(148,163,184,0.14)",
+    width: "90%",
   },
   modalIconCircle: {
     width: 48,

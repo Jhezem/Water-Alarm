@@ -25,11 +25,24 @@ import { Stepper } from "@/components/ui/Stepper";
 import { TimeField } from "@/components/ui/TimeField";
 import { useAppState } from "@/hooks/use-app-state";
 import { useAppTheme } from "@/theme";
+import type { WeightUnit } from "@/types/app";
 import {
   buildReminderSchedule,
   calculateDailyWaterLitersFromFrankSuarez,
   computeAwakeWindowMinutes,
 } from "@/utils/hydration";
+
+const KG_TO_LB = 2.20462;
+const MIN_WEIGHT_KG = 30;
+const MAX_WEIGHT_KG = 250;
+
+function kgToLb(valueKg: number): number {
+  return valueKg * KG_TO_LB;
+}
+
+function lbToKg(valueLb: number): number {
+  return valueLb / KG_TO_LB;
+}
 
 function formatWindow(minutes: number): string {
   const hours = Math.floor(minutes / 60);
@@ -40,6 +53,10 @@ function formatWindow(minutes: number): string {
   return `${hours}h ${mins}m`;
 }
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
 export default function OnboardingScreen() {
   const theme = useAppTheme();
   const insets = useSafeAreaInsets();
@@ -48,15 +65,23 @@ export default function OnboardingScreen() {
 
   const [step, setStep] = useState(1);
   const [weightValue, setWeightValue] = useState("70");
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
   const [wakeTime, setWakeTime] = useState("07:00");
   const [sleepTime, setSleepTime] = useState("23:00");
   const [remindersEnabled, setRemindersEnabled] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const weightKg = Number(weightValue);
+  const enteredWeight = Number(weightValue);
+  const weightKg = Number.isFinite(enteredWeight)
+    ? weightUnit === "kg"
+      ? enteredWeight
+      : lbToKg(enteredWeight)
+    : Number.NaN;
   const isWeightValid =
-    Number.isFinite(weightKg) && weightKg >= 30 && weightKg <= 250;
+    Number.isFinite(weightKg) &&
+    weightKg >= MIN_WEIGHT_KG &&
+    weightKg <= MAX_WEIGHT_KG;
   const awakeMinutes = useMemo(
     () => computeAwakeWindowMinutes(wakeTime, sleepTime),
     [sleepTime, wakeTime],
@@ -84,7 +109,33 @@ export default function OnboardingScreen() {
     step >= 2 && !isAwakeWindowValid
       ? "La ventana despierto debe ser de al menos 60 minutos."
       : undefined;
-  const displayedWeight = Number.isFinite(weightKg) ? Math.round(weightKg) : 70;
+  const minWeight = weightUnit === "kg" ? MIN_WEIGHT_KG : Math.round(kgToLb(MIN_WEIGHT_KG));
+  const maxWeight = weightUnit === "kg" ? MAX_WEIGHT_KG : Math.round(kgToLb(MAX_WEIGHT_KG));
+  const displayedWeight = Number.isFinite(enteredWeight) ? Math.round(enteredWeight) : weightUnit === "kg" ? 70 : Math.round(kgToLb(70));
+
+  const handleChangeWeightUnit = (nextUnit: WeightUnit) => {
+    if (nextUnit === weightUnit) {
+      return;
+    }
+
+    const currentValue = Number(weightValue);
+    if (Number.isFinite(currentValue)) {
+      const converted = nextUnit === "kg" ? lbToKg(currentValue) : kgToLb(currentValue);
+      setWeightValue(String(Math.round(converted)));
+    }
+    setWeightUnit(nextUnit);
+  };
+
+  const handleSetWeightFromSlider = (value: number) => {
+    const next = clamp(Math.round(value), minWeight, maxWeight);
+    setWeightValue(String(next));
+  };
+
+  const handleNudgeWeight = (delta: number) => {
+    const baseValue = Number.isFinite(enteredWeight) ? enteredWeight : displayedWeight;
+    const next = clamp(Math.round(baseValue + delta), minWeight, maxWeight);
+    setWeightValue(String(next));
+  };
 
   const handlePrimaryPress = async () => {
     setErrorMessage(null);
@@ -116,6 +167,7 @@ export default function OnboardingScreen() {
     try {
       await saveSettingsAndApply({
         weightKg,
+        weightUnit,
         wakeTime,
         sleepTime,
         remindersEnabled,
@@ -254,29 +306,119 @@ export default function OnboardingScreen() {
 
             {step === 1 ? (
               <View style={styles.step1CardBody}>
-                <Text style={styles.step1Label}>SELECCIONA TU PESO (KG)</Text>
+                <View style={styles.unitRow}>
+                  <Pressable
+                    onPress={() => handleChangeWeightUnit("kg")}
+                    style={({ pressed }) => [
+                      styles.unitChip,
+                      weightUnit === "kg" && styles.unitChipActive,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <View style={styles.unitChipContent}>
+                      {weightUnit === "kg" ? (
+                        <MaterialIcons
+                          name="check-circle"
+                          size={14}
+                          color="#ffffff"
+                        />
+                      ) : null}
+                      <Text
+                        style={[
+                          styles.unitChipText,
+                          weightUnit === "kg" && styles.unitChipTextActive,
+                        ]}
+                      >
+                        KG
+                      </Text>
+                    </View>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => handleChangeWeightUnit("lb")}
+                    style={({ pressed }) => [
+                      styles.unitChip,
+                      weightUnit === "lb" && styles.unitChipActive,
+                      pressed && styles.pressed,
+                    ]}
+                  >
+                    <View style={styles.unitChipContent}>
+                      {weightUnit === "lb" ? (
+                        <MaterialIcons
+                          name="check-circle"
+                          size={14}
+                          color="#ffffff"
+                        />
+                      ) : null}
+                      <Text
+                        style={[
+                          styles.unitChipText,
+                          weightUnit === "lb" && styles.unitChipTextActive,
+                        ]}
+                      >
+                        LB
+                      </Text>
+                    </View>
+                  </Pressable>
+                </View>
+                <Text style={styles.step1Label}>
+                  SELECCIONA TU PESO ({weightUnit.toUpperCase()})
+                </Text>
                 <View style={styles.step1WeightRow}>
                   <Text style={styles.step1Weight}>{displayedWeight}</Text>
-                  <Text style={styles.step1WeightUnit}>kg</Text>
+                  <Text style={styles.step1WeightUnit}>{weightUnit}</Text>
                 </View>
 
                 <Slider
                   value={displayedWeight}
-                  minimumValue={30}
-                  maximumValue={250}
+                  minimumValue={minWeight}
+                  maximumValue={maxWeight}
                   step={1}
                   minimumTrackTintColor="#28D7C5"
                   maximumTrackTintColor="#d1d5db"
                   thumbTintColor="#1ec8c1"
-                  onValueChange={(value) =>
-                    setWeightValue(String(Math.round(value)))
-                  }
+                  onValueChange={handleSetWeightFromSlider}
+                  onSlidingComplete={handleSetWeightFromSlider}
                 />
+                <View style={styles.weightAdjustRow}>
+                  <View style={styles.weightAdjustCol}>
+                    <Pressable
+                      onPress={() => handleNudgeWeight(-1)}
+                      style={({ pressed }) => [
+                        styles.weightAdjustButton,
+                        pressed && styles.pressed,
+                      ]}
+                      hitSlop={8}
+                    >
+                      <MaterialIcons name="remove" size={20} color="#f8fafc" />
+                    </Pressable>
+                    <Text style={styles.weightAdjustLimit}>
+                      {minWeight} {weightUnit}
+                    </Text>
+                  </View>
+                  <Text style={styles.weightAdjustHint}>
+                    Ajuste fino de 1 en 1
+                  </Text>
+                  <View style={styles.weightAdjustCol}>
+                    <Pressable
+                      onPress={() => handleNudgeWeight(1)}
+                      style={({ pressed }) => [
+                        styles.weightAdjustButton,
+                        pressed && styles.pressed,
+                      ]}
+                      hitSlop={8}
+                    >
+                      <MaterialIcons name="add" size={20} color="#f8fafc" />
+                    </Pressable>
+                    <Text style={styles.weightAdjustLimit}>
+                      {maxWeight} {weightUnit}
+                    </Text>
+                  </View>
+                </View>
 
                 <View style={styles.step1HintRow}>
                   <MaterialIcons name="info" size={16} color="#64748b" />
                   <Text style={styles.step1HintText}>
-                    We use this value to calculate your personalized daily goal.
+                    Usamos este valor para calcular tu meta diaria de hidratacion.
                   </Text>
                 </View>
 
@@ -429,7 +571,7 @@ export default function OnboardingScreen() {
                       ? "Guardar y activar"
                       : step === 2
                         ? "Continuar"
-                        : "Continue"}
+                        : "Continuar"}
                 </Text>
                 {step === 3 ? null : (
                   <MaterialIcons
@@ -484,7 +626,7 @@ const styles = StyleSheet.create({
     paddingTop: 14,
   },
   step1Header: {
-    marginBottom: 18,
+    marginBottom: 14,
   },
   step1Title: {
     color: "#f8fafc",
@@ -494,10 +636,10 @@ const styles = StyleSheet.create({
     letterSpacing: -0.8,
   },
   step1Subtitle: {
-    marginTop: 10,
+    marginTop: 8,
     color: "#94a3b8",
-    fontSize: 22,
-    lineHeight: 30,
+    fontSize: 18,
+    lineHeight: 26,
     fontWeight: "500",
   },
   step2Header: {
@@ -726,11 +868,16 @@ const styles = StyleSheet.create({
     marginBottom: 30,
   },
   step1Card: {
-    backgroundColor: "#d1d5db",
-    borderColor: "#cbd5e1",
-    borderRadius: 18,
-    paddingTop: 22,
-    paddingBottom: 20,
+    backgroundColor: "rgba(15,23,42,0.92)",
+    borderColor: "rgba(148,163,184,0.18)",
+    borderRadius: 24,
+    paddingTop: 18,
+    paddingBottom: 16,
+    shadowColor: "#22d3ee",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+    elevation: 8,
   },
   stepCircleActive: {
     width: 32,
@@ -761,22 +908,67 @@ const styles = StyleSheet.create({
   stepLine: {
     width: 56,
     height: 2,
-    backgroundColor: "#64748b",
+    backgroundColor: "#334155",
     marginHorizontal: 6,
   },
   step1CardBody: {
-    paddingHorizontal: 4,
+    paddingHorizontal: 2,
   },
-  step1Label: {
-    marginTop: 4,
-    textAlign: "center",
+  unitRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    marginBottom: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(148,163,184,0.2)",
+    backgroundColor: "rgba(2,6,23,0.65)",
+    padding: 4,
+  },
+  unitChip: {
+    flex: 1,
+    minHeight: 42,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "transparent",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(30,41,59,0.9)",
+  },
+  unitChipActive: {
+    borderColor: "rgba(14,165,233,0.75)",
+    backgroundColor: "#0ea5e9",
+    shadowColor: "#0ea5e9",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.24,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  unitChipContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  unitChipText: {
     color: "#94a3b8",
     fontSize: 14,
-    letterSpacing: 1.2,
+    fontWeight: "800",
+    letterSpacing: 0.4,
+  },
+  unitChipTextActive: {
+    color: "#ffffff",
+  },
+  step1Label: {
+    marginTop: 10,
+    textAlign: "center",
+    color: "#64748b",
+    fontSize: 11,
+    letterSpacing: 2,
     fontWeight: "700",
   },
   step1WeightRow: {
-    marginTop: 14,
+    marginTop: 10,
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "flex-end",
@@ -784,27 +976,34 @@ const styles = StyleSheet.create({
   },
   step1Weight: {
     color: "#f8fafc",
-    fontSize: 62,
-    lineHeight: 66,
+    fontSize: 68,
+    lineHeight: 70,
     fontWeight: "800",
+    letterSpacing: -1,
   },
   step1WeightUnit: {
     color: "#94a3b8",
-    fontSize: 32,
+    fontSize: 30,
     fontWeight: "700",
-    marginBottom: 8,
+    marginBottom: 10,
   },
   step1HintRow: {
-    marginTop: 10,
+    marginTop: 14,
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(56,189,248,0.26)",
+    backgroundColor: "rgba(14,165,233,0.12)",
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   step1HintText: {
     flex: 1,
-    color: "#64748b",
+    color: "#93c5fd",
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 17,
     fontWeight: "600",
   },
   step1Error: {
@@ -812,6 +1011,47 @@ const styles = StyleSheet.create({
     color: "#ef4444",
     fontSize: 12,
     fontWeight: "700",
+  },
+  weightAdjustRow: {
+    marginTop: 10,
+    marginBottom: 4,
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+  },
+  weightAdjustCol: {
+    alignItems: "center",
+    gap: 4,
+  },
+  weightAdjustButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(51,65,85,0.9)",
+    borderWidth: 1,
+    borderColor: "rgba(148,163,184,0.24)",
+  },
+  weightAdjustHint: {
+    color: "#38bdf8",
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1.1,
+    textTransform: "uppercase",
+    marginTop: 16,
+  },
+  weightAdjustLimit: {
+    color: "#64748b",
+    fontSize: 10,
+    fontWeight: "700",
+    textTransform: "uppercase",
+  },
+  weightRangeLabel: {
+    color: "#64748b",
+    fontSize: 11,
+    fontWeight: "700",
+    textTransform: "uppercase",
   },
   step1Cta: {
     minHeight: 56,

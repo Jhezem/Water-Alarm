@@ -1,5 +1,8 @@
+export type WeightUnit = 'kg' | 'lb';
+
 export interface AppSettings {
   weightKg: number;
+  weightUnit: WeightUnit;
   wakeTime: string;
   sleepTime: string;
   remindersEnabled: boolean;

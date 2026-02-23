@@ -31,8 +31,14 @@ export async function loadPersistedState(): Promise<PersistedAppState> {
     const parsed = JSON.parse(serialized) as Partial<PersistedAppState>;
     const initialProgress = getInitialProgress();
     const parsedProgress = parsed.progress ?? initialProgress;
+    const parsedSettings = parsed.settings
+      ? {
+          ...parsed.settings,
+          weightUnit: parsed.settings.weightUnit ?? 'kg',
+        }
+      : null;
     return {
-      settings: parsed.settings ?? null,
+      settings: parsedSettings,
       progress: {
         dailyIntakeMl: parsedProgress.dailyIntakeMl ?? initialProgress.dailyIntakeMl,
         intakeEventsCount: parsedProgress.intakeEventsCount ?? initialProgress.intakeEventsCount,
