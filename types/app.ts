@@ -7,6 +7,7 @@ export interface AppSettings {
 
 export interface AppProgress {
   dailyIntakeMl: number;
+  intakeEventsCount: number;
   lastProgressDate: string;
 }
 

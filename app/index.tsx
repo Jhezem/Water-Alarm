@@ -1,16 +1,24 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { Redirect } from 'expo-router';
+import { Redirect } from "expo-router";
+import { ActivityIndicator, StyleSheet, Text } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { useAppState } from '@/hooks/use-app-state';
+import { useAppState } from "@/hooks/use-app-state";
+import { useAppTheme } from "@/theme";
 
 export default function IndexScreen() {
+  const theme = useAppTheme();
   const { isLoading, settings } = useAppState();
 
   if (isLoading) {
     return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" color="#0077b6" />
-      </View>
+      <SafeAreaView
+        style={[styles.container, { backgroundColor: theme.colors.background }]}
+      >
+        <ActivityIndicator size="large" color={theme.colors.accent} />
+        <Text style={[styles.caption, { color: theme.colors.textMuted }]}>
+          Preparando tu Alarm de agua...
+        </Text>
+      </SafeAreaView>
     );
   }
 
@@ -24,8 +32,12 @@ export default function IndexScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#f4f9ff',
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 12,
+  },
+  caption: {
+    fontSize: 14,
+    fontWeight: "600",
   },
 });

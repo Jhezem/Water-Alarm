@@ -1,15 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import type { AppProgress, AppSettings, HydrationStats, PersistedAppState } from '@/types/app';
-import {
-  loadPersistedState,
-  savePersistedState,
-  saveScheduledNotificationIds,
-} from '@/storage/app-storage';
-import {
-  calculateDailyWaterLitersFromFrankSuarez,
-  buildReminderSchedule,
-} from '@/utils/hydration';
+import { loadPersistedState, savePersistedState, saveScheduledNotificationIds } from '@/storage/app-storage';
+import { calculateDailyWaterLitersFromFrankSuarez, buildReminderSchedule } from '@/utils/hydration';
 import { getLocalDateKey } from '@/utils/date';
 import {
   cancelNotificationsByIds,
@@ -23,9 +16,11 @@ interface AppStateContextValue {
   settings: AppSettings | null;
   progress: AppProgress;
   stats: HydrationStats | null;
+  suggestedIntakeMl: number;
+  remainingReminderCount: number;
   nextReminder: Date | null;
   saveSettingsAndApply: (settings: AppSettings) => Promise<void>;
-  incrementIntake: () => Promise<void>;
+  incrementIntake: (amountMl: number) => Promise<void>;
   resetDailyProgress: () => Promise<void>;
   reprogramReminders: () => Promise<void>;
 }
@@ -50,27 +45,67 @@ function calculateStats(settings: AppSettings | null): HydrationStats | null {
   };
 }
 
+function normalizeProgressForDate(progress: AppProgress, todayKey: string): AppProgress {
+  if (progress.lastProgressDate === todayKey) {
+    return progress;
+  }
+
+  return {
+    dailyIntakeMl: 0,
+    intakeEventsCount: 0,
+    lastProgressDate: todayKey,
+  };
+}
+
+function calculateRemainingReminderCount(progress: AppProgress, stats: HydrationStats | null): number {
+  if (!stats) {
+    return 1;
+  }
+
+  return Math.max(1, stats.reminderCount - progress.intakeEventsCount);
+}
+
+function calculateSuggestedIntakeMl(progress: AppProgress, stats: HydrationStats | null): number {
+  if (!stats) {
+    return 0;
+  }
+
+  const remainingMl = Math.max(0, stats.dailyMl - progress.dailyIntakeMl);
+  if (remainingMl === 0) {
+    return 0;
+  }
+
+  const remainingReminders = calculateRemainingReminderCount(progress, stats);
+  return Math.max(0, Math.round(remainingMl / remainingReminders));
+}
+
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [persistedState, setPersistedState] = useState<PersistedAppState | null>(null);
   const [nextReminder, setNextReminder] = useState<Date | null>(null);
 
+  const todayKey = getLocalDateKey();
   const settings = persistedState?.settings ?? null;
-  const progress =
+  const progress = normalizeProgressForDate(
     persistedState?.progress ?? {
       dailyIntakeMl: 0,
-      lastProgressDate: getLocalDateKey(),
-    };
+      intakeEventsCount: 0,
+      lastProgressDate: todayKey,
+    },
+    todayKey,
+  );
 
   const stats = useMemo(() => calculateStats(settings), [settings]);
-
-  const syncNextReminder = useCallback(
-    async (ids: string[]) => {
-      const next = await getNextReminderDateByIds(ids);
-      setNextReminder(next);
-    },
-    [setNextReminder],
+  const remainingReminderCount = useMemo(
+    () => calculateRemainingReminderCount(progress, stats),
+    [progress, stats],
   );
+  const suggestedIntakeMl = useMemo(() => calculateSuggestedIntakeMl(progress, stats), [progress, stats]);
+
+  const syncNextReminder = useCallback(async (ids: string[]) => {
+    const next = await getNextReminderDateByIds(ids);
+    setNextReminder(next);
+  }, []);
 
   const upsertState = useCallback(async (nextState: PersistedAppState) => {
     setPersistedState(nextState);
@@ -79,52 +114,19 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const ensureDailyProgressDate = useCallback(
     async (currentState: PersistedAppState): Promise<PersistedAppState> => {
-      const todayKey = getLocalDateKey();
-      if (currentState.progress.lastProgressDate === todayKey) {
+      const normalized = normalizeProgressForDate(currentState.progress, getLocalDateKey());
+      if (normalized.lastProgressDate === currentState.progress.lastProgressDate) {
         return currentState;
       }
 
       const updated: PersistedAppState = {
         ...currentState,
-        progress: {
-          dailyIntakeMl: 0,
-          lastProgressDate: todayKey,
-        },
+        progress: normalized,
       };
       await savePersistedState(updated);
       return updated;
     },
     [],
-  );
-
-  const scheduleForCurrentSettings = useCallback(
-    async (currentState: PersistedAppState): Promise<PersistedAppState> => {
-      if (!currentState.settings || !stats) {
-        return currentState;
-      }
-
-      await cancelNotificationsByIds(currentState.scheduledNotificationIds);
-
-      if (!currentState.settings.remindersEnabled) {
-        const noReminderState: PersistedAppState = {
-          ...currentState,
-          scheduledNotificationIds: [],
-        };
-        await savePersistedState(noReminderState);
-        setNextReminder(null);
-        return noReminderState;
-      }
-
-      const ids = await scheduleReminderNotifications(currentState.settings, stats.mlPerReminder);
-      const updatedState: PersistedAppState = {
-        ...currentState,
-        scheduledNotificationIds: ids,
-      };
-      await savePersistedState(updatedState);
-      await syncNextReminder(ids);
-      return updatedState;
-    },
-    [stats, syncNextReminder],
   );
 
   useEffect(() => {
@@ -138,13 +140,14 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       if (withCurrentDate.settings?.remindersEnabled) {
         const derivedStats = calculateStats(withCurrentDate.settings);
         if (derivedStats) {
+          const normalizedProgress = normalizeProgressForDate(withCurrentDate.progress, getLocalDateKey());
+          const suggestedMl = calculateSuggestedIntakeMl(normalizedProgress, derivedStats) || derivedStats.mlPerReminder;
+
           await cancelNotificationsByIds(withCurrentDate.scheduledNotificationIds);
-          const ids = await scheduleReminderNotifications(
-            withCurrentDate.settings,
-            derivedStats.mlPerReminder,
-          );
+          const ids = await scheduleReminderNotifications(withCurrentDate.settings, suggestedMl);
           const refreshedState: PersistedAppState = {
             ...withCurrentDate,
+            progress: normalizedProgress,
             scheduledNotificationIds: ids,
           };
           await savePersistedState(refreshedState);
@@ -163,22 +166,20 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     async (nextSettings: AppSettings) => {
       const baseState = persistedState ?? (await loadPersistedState());
       const nextStats = calculateStats(nextSettings);
-      const todayKey = getLocalDateKey();
+      const normalizedProgress = normalizeProgressForDate(baseState.progress, getLocalDateKey());
 
       const withSettings: PersistedAppState = {
         ...baseState,
         settings: nextSettings,
-        progress:
-          baseState.progress.lastProgressDate === todayKey
-            ? baseState.progress
-            : { dailyIntakeMl: 0, lastProgressDate: todayKey },
+        progress: normalizedProgress,
       };
 
       await cancelNotificationsByIds(baseState.scheduledNotificationIds);
 
       let ids: string[] = [];
       if (nextSettings.remindersEnabled && nextStats) {
-        ids = await scheduleReminderNotifications(nextSettings, nextStats.mlPerReminder);
+        const suggestedMl = calculateSuggestedIntakeMl(normalizedProgress, nextStats) || nextStats.mlPerReminder;
+        ids = await scheduleReminderNotifications(nextSettings, suggestedMl);
       }
 
       const updated: PersistedAppState = {
@@ -192,27 +193,43 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     [persistedState, syncNextReminder, upsertState],
   );
 
-  const incrementIntake = useCallback(async () => {
-    if (!persistedState || !stats) {
-      return;
-    }
+  const incrementIntake = useCallback(
+    async (amountMl: number) => {
+      if (!persistedState || !stats || !settings) {
+        return;
+      }
 
-    const todayKey = getLocalDateKey();
-    const baseline =
-      persistedState.progress.lastProgressDate === todayKey
-        ? persistedState.progress
-        : { dailyIntakeMl: 0, lastProgressDate: todayKey };
+      const normalizedProgress = normalizeProgressForDate(persistedState.progress, getLocalDateKey());
+      const safeAmount = Number.isFinite(amountMl) && amountMl > 0 ? Math.round(amountMl) : suggestedIntakeMl;
+      if (safeAmount <= 0) {
+        return;
+      }
 
-    const updatedState: PersistedAppState = {
-      ...persistedState,
-      progress: {
-        dailyIntakeMl: baseline.dailyIntakeMl + stats.mlPerReminder,
-        lastProgressDate: todayKey,
-      },
-    };
+      const updatedProgress: AppProgress = {
+        dailyIntakeMl: normalizedProgress.dailyIntakeMl + safeAmount,
+        intakeEventsCount: normalizedProgress.intakeEventsCount + 1,
+        lastProgressDate: normalizedProgress.lastProgressDate,
+      };
 
-    await upsertState(updatedState);
-  }, [persistedState, stats, upsertState]);
+      let ids = persistedState.scheduledNotificationIds;
+      if (settings.remindersEnabled) {
+        await cancelNotificationsByIds(ids);
+        const updatedSuggested = calculateSuggestedIntakeMl(updatedProgress, stats) || stats.mlPerReminder;
+        ids = await scheduleReminderNotifications(settings, updatedSuggested);
+      }
+
+      const updatedState: PersistedAppState = {
+        ...persistedState,
+        progress: updatedProgress,
+        scheduledNotificationIds: ids,
+      };
+
+      await upsertState(updatedState);
+      await saveScheduledNotificationIds(ids);
+      await syncNextReminder(ids);
+    },
+    [persistedState, settings, stats, suggestedIntakeMl, syncNextReminder, upsertState],
+  );
 
   const resetDailyProgress = useCallback(async () => {
     if (!persistedState) {
@@ -223,6 +240,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       ...persistedState,
       progress: {
         dailyIntakeMl: 0,
+        intakeEventsCount: 0,
         lastProgressDate: getLocalDateKey(),
       },
     };
@@ -238,7 +256,10 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     await cancelNotificationsByIds(persistedState.scheduledNotificationIds);
 
     const ids = persistedState.settings.remindersEnabled
-      ? await scheduleReminderNotifications(persistedState.settings, stats.mlPerReminder)
+      ? await scheduleReminderNotifications(
+          persistedState.settings,
+          calculateSuggestedIntakeMl(persistedState.progress, stats) || stats.mlPerReminder,
+        )
       : [];
 
     await saveScheduledNotificationIds(ids);
@@ -255,6 +276,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     settings,
     progress,
     stats,
+    suggestedIntakeMl,
+    remainingReminderCount,
     nextReminder,
     saveSettingsAndApply,
     incrementIntake,

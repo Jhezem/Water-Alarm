@@ -1,88 +1,722 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Link } from 'expo-router';
+import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
+import { useRouter } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
+import { useMemo, useState } from "react";
+import {
+  LayoutAnimation,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  UIManager,
+  View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { AppButton } from '@/components/app-button';
-import { AppCard } from '@/components/app-card';
-import { ProgressBar } from '@/components/progress-bar';
-import { useAppState } from '@/hooks/use-app-state';
-import { formatTime } from '@/utils/date';
+import { useAppState } from "@/hooks/use-app-state";
+import { GlassCard } from "@/src/components/ui/GlassCard";
+import { HydrationWaveProgress } from "@/src/components/ui/HydrationWaveProgress";
+import { IconCircle } from "@/src/components/ui/IconCircle";
+import { PrimaryGradientButton } from "@/src/components/ui/PrimaryGradientButton";
+import { Screen } from "@/src/components/ui/Screen";
+import { theme } from "@/src/theme";
+import { formatTime } from "@/utils/date";
+
+if (
+  Platform.OS === "android" &&
+  UIManager.setLayoutAnimationEnabledExperimental
+) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+
+function formatMl(value: number): string {
+  return `${value.toLocaleString()} ml`;
+}
 
 export default function HomeScreen() {
-  const { settings, stats, progress, nextReminder, incrementIntake } = useAppState();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const {
+    settings,
+    stats,
+    progress,
+    nextReminder,
+    suggestedIntakeMl,
+    remainingReminderCount,
+    incrementIntake,
+  } = useAppState();
 
-  if (!settings || !stats) {
-    return null;
-  }
+  const [isAddingIntake, setIsAddingIntake] = useState(false);
+  const [isModalVisible, setIsModalVisible] = useState(false);
+  const [customAmount, setCustomAmount] = useState("");
 
   const consumedMl = progress.dailyIntakeMl;
-  const progressText = `${consumedMl} / ${stats.dailyMl} ml`;
+  const totalMl = stats?.dailyMl ?? 0;
+  const progressRatio = totalMl > 0 ? Math.min(1, consumedMl / totalMl) : 0;
+  const progressPercent = Math.round(progressRatio * 100);
+
+  const customAmountError = useMemo(() => {
+    if (!customAmount.trim()) {
+      return null;
+    }
+
+    const value = Number(customAmount);
+    if (!Number.isFinite(value) || value <= 0) {
+      return "Ingresa una cantidad valida en ml.";
+    }
+
+    return null;
+  }, [customAmount]);
+
+  if (!settings || !stats) {
+    return (
+      <Screen>
+        <View style={styles.emptyState}>
+          <Text style={styles.emptyTitle}>Aun no hay configuracion.</Text>
+          <Pressable
+            style={styles.simpleAction}
+            onPress={() => router.replace("/onboarding")}
+          >
+            <Text style={styles.simpleActionLabel}>Ir a onboarding</Text>
+          </Pressable>
+        </View>
+      </Screen>
+    );
+  }
+
+  const closeModal = () => {
+    setIsModalVisible(false);
+    setCustomAmount("");
+  };
+
+  const handleLogIntake = async (amountMl: number) => {
+    if (amountMl <= 0) {
+      return;
+    }
+
+    setIsAddingIntake(true);
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    await incrementIntake(amountMl);
+    setIsAddingIntake(false);
+    closeModal();
+  };
+
+  const handleCustomConfirm = async () => {
+    const value = Number(customAmount);
+    if (!Number.isFinite(value) || value <= 0) {
+      return;
+    }
+
+    await handleLogIntake(Math.round(value));
+  };
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <AppCard>
-        <Text style={styles.cardTitle}>Meta diaria</Text>
-        <Text style={styles.value}>{stats.dailyLiters.toFixed(2)} L</Text>
-      </AppCard>
+    <Screen
+      style={{
+        paddingTop: insets.top + 14,
+      }}
+    >
+      <View pointerEvents="none" style={styles.bgTopGlow} />
+      <View pointerEvents="none" style={styles.bgBottomGlow} />
 
-      <AppCard>
-        <Text style={styles.cardTitle}>Tomas planificadas</Text>
-        <Text style={styles.value}>{stats.reminderCount} recordatorios</Text>
-        <Text style={styles.meta}>Por toma: {stats.mlPerReminder} ml</Text>
-      </AppCard>
-
-      <AppCard>
-        <Text style={styles.cardTitle}>Proxima alarma</Text>
-        <Text style={styles.value}>{nextReminder ? formatTime(nextReminder) : 'Sin alarmas'}</Text>
-      </AppCard>
-
-      <AppCard>
-        <Text style={styles.cardTitle}>Progreso de hoy</Text>
-        <Text style={styles.meta}>{progressText}</Text>
-        <View style={styles.progressTop}>
-          <ProgressBar value={consumedMl} max={stats.dailyMl} />
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.headerTitle}>Dashboard</Text>
+          <Text style={styles.headerSubtitle}>Mantente hidratado hoy</Text>
         </View>
-      </AppCard>
 
-      <AppButton label="Tome agua" onPress={incrementIntake} />
-
-      <View style={styles.linkWrap}>
-        <Link href="/settings" style={styles.link}>
-          Ir a Settings
-        </Link>
+        <Pressable
+          style={({ pressed }) => [
+            styles.settingsButton,
+            pressed && styles.pressed,
+          ]}
+          onPress={() => router.push("/settings")}
+          accessibilityRole="button"
+          accessibilityLabel="Abrir settings"
+          hitSlop={theme.hitSlop}
+        >
+          <Ionicons
+            name="settings-outline"
+            size={18}
+            color={theme.colors.textPrimary}
+          />
+        </Pressable>
       </View>
-    </ScrollView>
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingBottom: 140 + insets.bottom,
+        }}
+      >
+        <View style={styles.centerBlock}>
+          <HydrationWaveProgress
+            progress={progressRatio}
+            size={198}
+            strokeWidth={8}
+            colors={{
+              waterTop: "#33D6E6",
+              waterBottom: "#3B82F6",
+              ring: "#2E5FB3",
+              background: "#0E1E3E",
+            }}
+          />
+          <View style={styles.metricWrap}>
+            <Text style={styles.metricMain}>
+              {formatMl(consumedMl)}{" "}
+              <Text style={styles.metricSub}>/ {formatMl(stats.dailyMl)}</Text>
+            </Text>
+            <Text style={styles.metricHint}>
+              Siguiente recordatorio:{" "}
+              {nextReminder ? formatTime(nextReminder) : "Sin alarmas"}
+            </Text>
+          </View>
+        </View>
+
+        <PrimaryGradientButton
+          subtitle="Siguiente toma"
+          title={`Tomar ${suggestedIntakeMl} ml`}
+          onPress={() => setIsModalVisible(true)}
+          disabled={isAddingIntake}
+        />
+
+        <View style={styles.grid}>
+          <GlassCard style={styles.gridCard}>
+            <IconCircle
+              icon={
+                <MaterialIcons
+                  name="local-drink"
+                  size={18}
+                  color={theme.colors.primary}
+                />
+              }
+              label="Tomas totales"
+            />
+            <Text style={styles.gridMetric}>
+              {progress.intakeEventsCount} de {stats.reminderCount}
+            </Text>
+          </GlassCard>
+
+          <GlassCard style={styles.gridCard}>
+            <IconCircle
+              icon={
+                <MaterialIcons
+                  name="schedule"
+                  size={18}
+                  color={theme.colors.secondary}
+                />
+              }
+              label="Restante hoy"
+            />
+            <Text style={styles.gridMetric}>
+              {formatMl(Math.max(0, stats.dailyMl - consumedMl))}
+            </Text>
+          </GlassCard>
+        </View>
+
+        <GlassCard style={styles.planCard}>
+          <View style={styles.planHeader}>
+            <View style={styles.planTitleWrap}>
+              <MaterialIcons
+                name="event-note"
+                size={18}
+                color={theme.colors.primary}
+              />
+              <Text style={styles.planTitle}>Plan de hoy</Text>
+            </View>
+            <View style={styles.badge}>
+              <Text style={styles.badgeLabel}>Activo</Text>
+            </View>
+          </View>
+
+          <View style={styles.planRow}>
+            <Text style={styles.planLabel}>Tomas restantes</Text>
+            <Text style={styles.planValue}>{remainingReminderCount}</Text>
+          </View>
+
+          <View style={styles.progressTrack}>
+            <View
+              style={[styles.progressFill, { width: `${progressPercent}%` }]}
+            />
+          </View>
+
+          <View style={styles.planRow}>
+            <Text style={styles.planLabel}>Horario actual</Text>
+            <Text style={styles.planValue}>
+              {settings.wakeTime} - {settings.sleepTime}
+            </Text>
+          </View>
+        </GlassCard>
+      </ScrollView>
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.fab,
+          { bottom: 88 + insets.bottom },
+          pressed && styles.pressed,
+        ]}
+        onPress={() => setIsModalVisible(true)}
+        accessibilityRole="button"
+        accessibilityLabel="Registrar agua"
+        hitSlop={theme.hitSlop}
+      >
+        <Ionicons name="add" size={30} color={theme.colors.textPrimary} />
+      </Pressable>
+
+      <GlassCard
+        style={[
+          styles.bottomNav,
+          { paddingBottom: Math.max(10, insets.bottom) },
+        ]}
+      >
+        <View style={styles.navRow}>
+          <View style={styles.navItemActive}>
+            <Ionicons name="grid" size={18} color={theme.colors.primary} />
+            <Text style={styles.navLabelActive}>Dashboard</Text>
+          </View>
+          <View style={styles.navItem}>
+            <Ionicons
+              name="stats-chart"
+              size={18}
+              color={theme.colors.textSecondary}
+            />
+            <Text style={styles.navLabel}>Stats</Text>
+          </View>
+          <View style={styles.navItem}>
+            <Ionicons
+              name="notifications"
+              size={18}
+              color={theme.colors.textSecondary}
+            />
+            <Text style={styles.navLabel}>Alerts</Text>
+          </View>
+          <Pressable
+            style={styles.navItem}
+            onPress={() => router.push("/settings")}
+          >
+            <Ionicons
+              name="person"
+              size={18}
+              color={theme.colors.textSecondary}
+            />
+            <Text style={styles.navLabel}>Profile</Text>
+          </Pressable>
+        </View>
+      </GlassCard>
+
+      <Modal
+        visible={isModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={closeModal}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalSheetWrap}>
+            <View style={styles.modalHandle} />
+            <GlassCard style={styles.modalCard}>
+              <View style={styles.modalIconCircle}>
+                <Ionicons name="water" size={20} color={theme.colors.primary} />
+              </View>
+
+              <Text style={styles.modalTitle}>Confirmar toma</Text>
+              <Text style={styles.modalDescription}>
+                Cantidad sugerida: <Text style={styles.modalDescriptionAccent}>{suggestedIntakeMl} ml</Text>.
+              </Text>
+              <Text style={styles.modalDescription}>Puedes registrar otra cantidad si tomaste diferente.</Text>
+
+              <Pressable
+                style={({ pressed }) => [pressed && styles.pressed]}
+                onPress={() => handleLogIntake(suggestedIntakeMl)}
+                disabled={isAddingIntake || suggestedIntakeMl <= 0}>
+                <LinearGradient
+                  colors={['#36c4f5', '#18a9e8']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={styles.modalPrimaryGradient}>
+                  <Text style={styles.modalPrimaryLabel}>
+                    {isAddingIntake ? 'Guardando...' : `Si, tome ${suggestedIntakeMl} ml`}
+                  </Text>
+                </LinearGradient>
+              </Pressable>
+
+              <Text style={styles.modalInputLabel}>CANTIDAD PERSONALIZADA (ML)</Text>
+              <View style={[styles.modalInputWrap, customAmountError ? styles.modalInputError : null]}>
+                <TextInput
+                  value={customAmount}
+                  onChangeText={setCustomAmount}
+                  keyboardType="numeric"
+                  placeholder="Ej. 220"
+                  placeholderTextColor={theme.colors.textSecondary}
+                  style={styles.modalInput}
+                />
+                <Text style={styles.modalInputSuffix}>ml</Text>
+              </View>
+              {customAmountError ? <Text style={styles.modalError}>{customAmountError}</Text> : null}
+
+              <Pressable
+                style={({ pressed }) => [
+                  styles.modalSecondary,
+                  (pressed || isAddingIntake || Boolean(customAmountError) || !customAmount.trim()) && styles.pressed,
+                ]}
+                onPress={handleCustomConfirm}
+                disabled={isAddingIntake || Boolean(customAmountError) || !customAmount.trim()}>
+                <Text style={styles.modalSecondaryLabel}>Registrar cantidad</Text>
+              </Pressable>
+
+              <Pressable style={({ pressed }) => [styles.modalGhost, pressed && styles.pressed]} onPress={closeModal}>
+                <Text style={styles.modalGhostLabel}>Cancelar</Text>
+              </Pressable>
+            </GlassCard>
+          </View>
+        </View>
+      </Modal>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    padding: 20,
-    backgroundColor: '#f4f9ff',
+  header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: theme.spacing.md,
   },
-  cardTitle: {
-    color: '#3f4f63',
-    fontWeight: '600',
-    marginBottom: 6,
+  headerTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: 34,
+    fontWeight: "800",
+    letterSpacing: -0.6,
   },
-  value: {
+  headerSubtitle: {
+    marginTop: theme.spacing.xxs,
+    color: theme.colors.textSecondary,
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  settingsButton: {
+    width: 40,
+    height: 40,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.glass,
+    borderWidth: 1,
+    borderColor: theme.colors.glassBorder,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  centerBlock: {
+    paddingVertical: theme.spacing.sm,
+    alignItems: "center",
+  },
+  metricWrap: {
+    marginTop: theme.spacing.md,
+    alignItems: "center",
+  },
+  metricMain: {
+    color: theme.colors.textPrimary,
+    fontSize: 31,
+    fontWeight: "800",
+  },
+  metricSub: {
+    color: theme.colors.textSecondary,
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  metricHint: {
+    marginTop: theme.spacing.xs,
+    color: theme.colors.secondary,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  grid: {
+    marginTop: theme.spacing.md,
+    flexDirection: "row",
+    gap: theme.spacing.sm,
+  },
+  gridCard: {
+    flex: 1,
+    minHeight: 125,
+  },
+  gridMetric: {
+    marginTop: theme.spacing.sm,
+    color: theme.colors.textPrimary,
     fontSize: 24,
-    color: '#0b2545',
-    fontWeight: '700',
+    fontWeight: "800",
   },
-  meta: {
+  planCard: {
+    marginTop: theme.spacing.md,
+  },
+  planHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: theme.spacing.md,
+  },
+  planTitleWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.xs,
+  },
+  planTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: 18,
+    fontWeight: "800",
+  },
+  badge: {
+    backgroundColor: "rgba(59,130,246,0.14)",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: theme.radius.pill,
+  },
+  badgeLabel: {
+    color: theme.colors.primary,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  planRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: theme.spacing.sm,
+  },
+  planLabel: {
+    color: theme.colors.textSecondary,
+    fontSize: 14,
+    fontWeight: "500",
+  },
+  planValue: {
+    color: theme.colors.textPrimary,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  progressTrack: {
+    height: 6,
+    borderRadius: theme.radius.pill,
+    backgroundColor: "rgba(148,163,184,0.2)",
+    overflow: "hidden",
+    marginBottom: theme.spacing.sm,
+  },
+  progressFill: {
+    height: "100%",
+    backgroundColor: theme.colors.primary,
+  },
+  fab: {
+    position: "absolute",
+    right: theme.spacing.md,
+    width: 62,
+    height: 62,
+    borderRadius: theme.radius.pill,
+    backgroundColor: theme.colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+    ...theme.shadows.button,
+  },
+  bottomNav: {
+    position: "absolute",
+    left: theme.spacing.md,
+    right: theme.spacing.md,
+    bottom: 0,
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    paddingTop: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+  },
+  navRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  navItemActive: {
+    alignItems: "center",
+    gap: 3,
+  },
+  navItem: {
+    alignItems: "center",
+    gap: 3,
+  },
+  navLabelActive: {
+    color: theme.colors.primary,
+    fontSize: 10,
+    fontWeight: "800",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+  },
+  navLabel: {
+    color: theme.colors.textSecondary,
+    fontSize: 10,
+    fontWeight: "800",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+  },
+  bgTopGlow: {
+    position: "absolute",
+    top: -70,
+    left: -40,
+    width: 200,
+    height: 160,
+    backgroundColor: "rgba(59,130,246,0.18)",
+    borderRadius: 120,
+  },
+  bgBottomGlow: {
+    position: "absolute",
+    bottom: 130,
+    right: -60,
+    width: 210,
+    height: 170,
+    backgroundColor: "rgba(45,212,191,0.15)",
+    borderRadius: 120,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(2,6,23,0.72)",
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.md,
+  },
+  modalSheetWrap: {
+    gap: 10,
+  },
+  modalHandle: {
+    alignSelf: "center",
+    width: 52,
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: "rgba(148,163,184,0.45)",
+  },
+  modalCard: {
+    gap: theme.spacing.sm,
+    borderRadius: 30,
+    paddingHorizontal: 20,
+    paddingVertical: 22,
+    backgroundColor: "rgba(23,35,58,0.93)",
+    borderColor: "rgba(148,163,184,0.14)",
+  },
+  modalIconCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 999,
+    alignSelf: "center",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(14,165,233,0.22)",
+  },
+  modalTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: 35,
+    fontWeight: "800",
+    textAlign: "center",
     marginTop: 4,
-    color: '#334155',
   },
-  progressTop: {
-    marginTop: 12,
+  modalDescription: {
+    color: theme.colors.textSecondary,
+    fontSize: 15,
+    lineHeight: 22,
+    textAlign: "center",
   },
-  linkWrap: {
-    marginTop: 16,
-    alignItems: 'center',
+  modalDescriptionAccent: {
+    color: "#1ec8ee",
+    fontWeight: "800",
   },
-  link: {
-    color: '#0077b6',
-    fontWeight: '600',
+  modalPrimaryGradient: {
+    minHeight: 52,
+    borderRadius: theme.radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: theme.spacing.md,
+    marginTop: 8,
+  },
+  modalPrimaryLabel: {
+    color: theme.colors.textPrimary,
+    fontSize: 19,
+    fontWeight: "700",
+  },
+  modalInputLabel: {
+    color: "#8ea3c3",
+    fontSize: 12,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+    marginTop: 8,
+  },
+  modalInputWrap: {
+    minHeight: 50,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(120,166,255,0.25)",
+    backgroundColor: "rgba(15,23,42,0.4)",
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+  },
+  modalInput: {
+    flex: 1,
+    color: theme.colors.textPrimary,
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  modalInputSuffix: {
+    color: theme.colors.textSecondary,
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  modalInputError: {
+    borderColor: "#f87171",
+  },
+  modalError: {
+    color: "#f87171",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  modalSecondary: {
+    minHeight: 48,
+    borderRadius: theme.radius.md,
+    backgroundColor: "rgba(30,45,73,0.92)",
+    borderWidth: 1,
+    borderColor: "rgba(120,166,255,0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 4,
+  },
+  modalSecondaryLabel: {
+    color: "#cbd5e1",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  modalGhost: {
+    minHeight: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 4,
+  },
+  modalGhostLabel: {
+    color: "#94a3b8",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  pressed: {
+    opacity: 0.8,
+  },
+  emptyState: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    gap: theme.spacing.md,
+  },
+  emptyTitle: {
+    color: theme.colors.textPrimary,
+    fontSize: 18,
+    fontWeight: "700",
+  },
+  simpleAction: {
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radius.md,
+    backgroundColor: theme.colors.primary,
+  },
+  simpleActionLabel: {
+    color: theme.colors.textPrimary,
+    fontWeight: "700",
   },
 });

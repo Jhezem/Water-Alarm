@@ -1,18 +1,39 @@
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { AppStateProvider } from '@/hooks/use-app-state';
+import { AppStateProvider } from "@/hooks/use-app-state";
+import { AppThemeProvider, useAppTheme } from "@/theme";
+
+function RootNavigator() {
+  const theme = useAppTheme();
+
+  return (
+    <>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: theme.colors.background },
+        }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="onboarding" options={{ title: "Onboarding" }} />
+        <Stack.Screen name="home" options={{ title: "Water Alarm" }} />
+        <Stack.Screen name="settings" />
+      </Stack>
+      <StatusBar style={theme.mode === "dark" ? "light" : "dark"} />
+    </>
+  );
+}
 
 export default function RootLayout() {
   return (
-    <AppStateProvider>
-      <Stack>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
-        <Stack.Screen name="onboarding" options={{ title: 'Onboarding' }} />
-        <Stack.Screen name="home" options={{ title: 'Water Alarm' }} />
-        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </AppStateProvider>
+    <SafeAreaProvider>
+      <AppThemeProvider>
+        <AppStateProvider>
+          <RootNavigator />
+        </AppStateProvider>
+      </AppThemeProvider>
+    </SafeAreaProvider>
   );
 }

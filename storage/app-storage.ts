@@ -8,6 +8,7 @@ const STORAGE_KEY = '@water-alarm/state/v1';
 function getInitialProgress(): AppProgress {
   return {
     dailyIntakeMl: 0,
+    intakeEventsCount: 0,
     lastProgressDate: getLocalDateKey(),
   };
 }
@@ -28,9 +29,15 @@ export async function loadPersistedState(): Promise<PersistedAppState> {
 
   try {
     const parsed = JSON.parse(serialized) as Partial<PersistedAppState>;
+    const initialProgress = getInitialProgress();
+    const parsedProgress = parsed.progress ?? initialProgress;
     return {
       settings: parsed.settings ?? null,
-      progress: parsed.progress ?? getInitialProgress(),
+      progress: {
+        dailyIntakeMl: parsedProgress.dailyIntakeMl ?? initialProgress.dailyIntakeMl,
+        intakeEventsCount: parsedProgress.intakeEventsCount ?? initialProgress.intakeEventsCount,
+        lastProgressDate: parsedProgress.lastProgressDate ?? initialProgress.lastProgressDate,
+      },
       scheduledNotificationIds: parsed.scheduledNotificationIds ?? [],
     };
   } catch {
