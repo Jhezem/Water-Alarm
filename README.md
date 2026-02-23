@@ -1,50 +1,65 @@
-# Welcome to your Expo app 👋
+# Water Alarm (Expo + React Native + TypeScript)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App para recordar beber agua con notificaciones locales.
 
-## Get started
+## Stack
+- Expo SDK 54 + TypeScript
+- Expo Router (flujo por rutas)
+- `expo-notifications` para recordatorios locales
+- `@react-native-async-storage/async-storage` para persistencia
 
-1. Install dependencies
+## Por que AsyncStorage
+Se usa `AsyncStorage` porque los datos guardados no son sensibles (peso, horarios, toggle y progreso diario). Es simple, estable y suficiente para este caso.
 
-   ```bash
-   npm install
-   ```
+## Estructura
+- `app/` rutas (`index`, `onboarding`, `home`, `settings`)
+- `components/` UI reusable
+- `services/notifications.ts` permisos, cancelacion y schedule
+- `storage/app-storage.ts` estado persistido
+- `utils/hydration.ts` logica de hidratacion
+- `hooks/use-app-state.tsx` estado global y orquestacion
+- `utils/__tests__/hydration.test.ts` pruebas unitarias
 
-2. Start the app
+## Formula de Frank Suarez
+Archivo: `utils/hydration.ts`
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+Busca:
+```ts
+export const FRANK_SUAREZ_MULTIPLIER = 0.035;
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Arriba hay un comentario para ajustar la formula exacta segun tu referencia.
 
-## Learn more
+## Notificaciones iOS/Android
+- iOS: `NSUserNotificationUsageDescription` en `app.json`
+- Android: permiso `POST_NOTIFICATIONS` y canal `water-reminders`
+- La app pide permiso al activar recordatorios.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Scheduling
+- Se programa una ventana movil de proximas 24 horas.
+- Al iniciar app y al editar settings se cancelan IDs previos y se reprograma.
+- IDs programados se guardan para poder cancelar y reconstruir el schedule.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Instalar y correr
+```bash
+npm install
+npm run start
+```
 
-## Join the community
+Atajos:
+```bash
+npm run android
+npm run ios
+npm run web
+```
 
-Join our community of developers creating universal apps.
+## Tests
+```bash
+npm run test
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Flujo
+1. `app/index.tsx`: pantalla Splash/Loading + redireccion.
+2. Si faltan settings: `app/onboarding.tsx`.
+3. Si ya existen settings: `app/home.tsx`.
+4. `app/settings.tsx`: edicion y reprogramacion.
