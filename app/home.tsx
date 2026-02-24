@@ -2,7 +2,7 @@ import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   LayoutAnimation,
   Modal,
@@ -18,6 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAppState } from "@/hooks/use-app-state";
+import { showAppOpenInterstitialIfNeeded } from "@/services/ads";
 import { GlassCard } from "@/src/components/ui/GlassCard";
 import { HydrationWaveProgress } from "@/src/components/ui/HydrationWaveProgress";
 import { IconCircle } from "@/src/components/ui/IconCircle";
@@ -57,6 +58,10 @@ export default function HomeScreen() {
   const [isAddingIntake, setIsAddingIntake] = useState(false);
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [customAmount, setCustomAmount] = useState("");
+
+  useEffect(() => {
+    showAppOpenInterstitialIfNeeded();
+  }, []);
 
   const consumedMl = progress.dailyIntakeMl;
   const totalMl = stats?.dailyMl ?? 0;

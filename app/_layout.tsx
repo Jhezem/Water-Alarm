@@ -1,7 +1,9 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { initializeAds } from "@/services/ads";
 import { AppStateProvider } from "@/hooks/use-app-state";
 import { AppThemeProvider, useAppTheme } from "@/theme";
 
@@ -29,6 +31,10 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  useEffect(() => {
+    initializeAds();
+  }, []);
+
   return (
     <SafeAreaProvider>
       <AppThemeProvider>

@@ -23,7 +23,8 @@
       },
       "permissions": ["POST_NOTIFICATIONS"],
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.jairopy.wateralarm"
     },
     "web": {
       "output": "static",
@@ -36,7 +37,7 @@
         {
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
-          "resizeMode": "contain",
+          "resizeMode": "cover",
           "backgroundColor": "#ffffff",
           "dark": {
             "backgroundColor": "#000000"
@@ -48,11 +49,23 @@
         {
           "sounds": ["./assets/sounds/water_chime.wav"]
         }
+      ],
+      [
+        "react-native-google-mobile-ads",
+        {
+          "androidAppId": "ca-app-pub-6988057616969986~7116954830"
+        }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "a4b07b86-ad21-4f40-91e4-30865f820aac"
+      }
     }
   }
 }

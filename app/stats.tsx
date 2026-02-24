@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { AppBannerAd } from "@/components/ads/AppBannerAd";
 import { useAppState } from "@/hooks/use-app-state";
 import { GlassCard } from "@/src/components/ui/GlassCard";
 import { Screen } from "@/src/components/ui/Screen";
@@ -220,6 +221,8 @@ export default function StatsScreen() {
             <Text style={styles.rowValue}>{consumedGlasses}</Text>
           </View>
         </GlassCard>
+
+        <AppBannerAd />
       </ScrollView>
 
       <GlassCard

@@ -19,6 +19,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAppState } from "@/hooks/use-app-state";
+import { showSettingsSavedInterstitial } from "@/services/ads";
 import { GlassCard } from "@/src/components/ui/GlassCard";
 import { Screen } from "@/src/components/ui/Screen";
 import { theme } from "@/src/theme";
@@ -190,7 +191,9 @@ export default function SettingsScreen() {
   };
 
   const handleNudgeWeight = (delta: number) => {
-    const baseValue = Number.isFinite(enteredWeight) ? enteredWeight : displayedWeight;
+    const baseValue = Number.isFinite(enteredWeight)
+      ? enteredWeight
+      : displayedWeight;
     const next = clamp(Math.round(baseValue + delta), minWeight, maxWeight);
     setWeightValue(String(next));
   };
@@ -212,6 +215,7 @@ export default function SettingsScreen() {
         sleepTime,
         remindersEnabled,
       });
+      await showSettingsSavedInterstitial();
       setMessage("Configuracion actualizada.");
     } catch (error) {
       const errorMessage =
@@ -284,7 +288,7 @@ export default function SettingsScreen() {
           />
         </Pressable>
 
-        <Text style={styles.headerTitle}>Settings</Text>
+        <Text style={styles.title}>Ajustes</Text>
         <View style={styles.headerSpacer} />
       </View>
 
@@ -293,7 +297,6 @@ export default function SettingsScreen() {
         contentContainerStyle={{ paddingBottom: 28 + insets.bottom, gap: 16 }}
       >
         <View style={styles.introBlock}>
-          <Text style={styles.title}>Ajustes</Text>
           <Text style={styles.subtitle}>
             Personaliza tus parametros para optimizar tu hidratacion diaria.
           </Text>
