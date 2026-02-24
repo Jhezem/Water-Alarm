@@ -28,7 +28,7 @@ import { useAppTheme } from "@/theme";
 import type { WeightUnit } from "@/types/app";
 import {
   calculateDailyWaterLitersFromFrankSuarez,
-  computeReminderCountFromDailyMl,
+  computeFeasibleReminderCountForAwakeWindow,
   computeAwakeWindowMinutes,
 } from "@/utils/hydration";
 
@@ -98,7 +98,10 @@ export default function OnboardingScreen() {
       weightUnit,
     );
     const totalMl = Math.round(dailyLiters * 1000);
-    const reminderCount = computeReminderCountFromDailyMl(totalMl);
+    const reminderCount = computeFeasibleReminderCountForAwakeWindow(
+      totalMl,
+      awakeMinutes,
+    );
     const mlPerReminder = Math.round(totalMl / reminderCount);
 
     return { dailyLiters, reminderCount, mlPerReminder, awakeMinutes };

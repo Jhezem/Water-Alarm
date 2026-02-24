@@ -292,22 +292,25 @@ export default function HomeScreen() {
             <Ionicons name="grid" size={18} color={theme.colors.primary} />
             <Text style={styles.navLabelActive}>Dashboard</Text>
           </View>
-          <View style={styles.navItem}>
+          <Pressable style={styles.navItem} onPress={() => router.push("/stats")}>
             <Ionicons
               name="stats-chart"
               size={18}
               color={theme.colors.textSecondary}
             />
             <Text style={styles.navLabel}>Stats</Text>
-          </View>
-          <View style={styles.navItem}>
+          </Pressable>
+          <Pressable
+            style={styles.navItem}
+            onPress={() => router.push("/alerts")}
+          >
             <Ionicons
               name="notifications"
               size={18}
               color={theme.colors.textSecondary}
             />
             <Text style={styles.navLabel}>Alerts</Text>
-          </View>
+          </Pressable>
           <Pressable
             style={styles.navItem}
             onPress={() => router.push("/settings")}

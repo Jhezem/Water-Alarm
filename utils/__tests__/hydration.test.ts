@@ -3,6 +3,7 @@ import {
   buildReminderSchedule,
   buildReminderScheduleForDate,
   calculateDailyWaterLitersFromFrankSuarez,
+  computeFeasibleReminderCountForAwakeWindow,
   computeReminderCountFromDailyMl,
   computeAwakeWindowMinutes,
 } from '@/utils/hydration';
@@ -61,6 +62,16 @@ describe('computeReminderCountFromDailyMl', () => {
   it('computes reminders by 250 ml glasses', () => {
     expect(computeReminderCountFromDailyMl(3150)).toBe(13);
     expect(computeReminderCountFromDailyMl(500)).toBe(2);
+  });
+});
+
+describe('computeFeasibleReminderCountForAwakeWindow', () => {
+  it('caps reminder count by awake hours', () => {
+    expect(computeFeasibleReminderCountForAwakeWindow(4000, 15 * 60)).toBe(15);
+  });
+
+  it('keeps by-glass count when it is within awake hours', () => {
+    expect(computeFeasibleReminderCountForAwakeWindow(3150, 15 * 60)).toBe(13);
   });
 });
 

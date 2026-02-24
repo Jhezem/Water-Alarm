@@ -71,6 +71,15 @@ export function computeReminderCountFromDailyMl(dailyMl: number): number {
   return Math.max(1, Math.ceil(dailyMl / GLASS_SIZE_ML));
 }
 
+export function computeFeasibleReminderCountForAwakeWindow(
+  dailyMl: number,
+  awakeMinutes: number,
+): number {
+  const byGlass = computeReminderCountFromDailyMl(dailyMl);
+  const byHour = Math.max(1, Math.floor(awakeMinutes / 60));
+  return Math.min(byGlass, byHour);
+}
+
 export function buildReminderScheduleForDate(
   baseDate: Date,
   wakeTime: string,

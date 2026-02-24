@@ -19,6 +19,8 @@ function RootNavigator() {
         <Stack.Screen name="index" />
         <Stack.Screen name="onboarding" options={{ title: "Onboarding" }} />
         <Stack.Screen name="home" options={{ title: "Water Alarm" }} />
+        <Stack.Screen name="stats" options={{ title: "Stats" }} />
+        <Stack.Screen name="alerts" options={{ title: "Alerts" }} />
         <Stack.Screen name="settings" />
       </Stack>
       <StatusBar style={theme.mode === "dark" ? "light" : "dark"} />
