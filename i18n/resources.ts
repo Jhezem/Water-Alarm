@@ -26,6 +26,10 @@ export const resources = {
       },
       index: {
         preparing: "Preparando tu alarma de agua...",
+        syncingData: "Sincronizando datos",
+        tipLabel: "Tip del dia",
+        tip1: "Mantente hidratado para tener mas energia durante el dia.",
+        tip2: "Beber agua antes de cada comida ayuda a crear constancia.",
       },
       home: {
         title: "Inicio",
@@ -189,7 +193,13 @@ export const resources = {
         save: "Save",
         of: "of",
       },
-      index: { preparing: "Preparing your water alarm..." },
+      index: {
+        preparing: "Preparing your water alarm...",
+        syncingData: "Syncing data",
+        tipLabel: "Tip of the day",
+        tip1: "Stay hydrated to keep your energy steady through the day.",
+        tip2: "Drinking water before each meal helps build consistency.",
+      },
       home: {
         title: "Home",
         subtitle: "Stay hydrated today",
@@ -348,7 +358,13 @@ export const resources = {
         save: "Enregistrer",
         of: "sur",
       },
-      index: { preparing: "Preparation de ton alarme d'eau..." },
+      index: {
+        preparing: "Preparation de ton alarme d'eau...",
+        syncingData: "Synchronisation des donnees",
+        tipLabel: "Conseil du jour",
+        tip1: "Reste hydrate pour garder ton energie pendant la journee.",
+        tip2: "Boire de l'eau avant chaque repas aide a creer une routine.",
+      },
       home: {
         title: "Accueil",
         subtitle: "Reste hydrate aujourd'hui",
@@ -512,7 +528,13 @@ export const resources = {
         save: "Salvar",
         of: "de",
       },
-      index: { preparing: "Preparando seu alarme de agua..." },
+      index: {
+        preparing: "Preparando seu alarme de agua...",
+        syncingData: "Sincronizando dados",
+        tipLabel: "Dica do dia",
+        tip1: "Mantenha-se hidratado para sustentar sua energia ao longo do dia.",
+        tip2: "Beber agua antes de cada refeicao ajuda na constancia.",
+      },
       home: {
         title: "Inicio",
         subtitle: "Mantenha-se hidratado hoje",
