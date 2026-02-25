@@ -21,9 +21,7 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "permissions": [
-        "POST_NOTIFICATIONS"
-      ],
+      "permissions": ["POST_NOTIFICATIONS"],
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.jairopy.wateralarm"
@@ -39,8 +37,8 @@
         {
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 340,
-          "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "resizeMode": "cover",
+          "backgroundColor": "#0b1220",
           "dark": {
             "backgroundColor": "#000000"
           }
@@ -49,9 +47,7 @@
       [
         "expo-notifications",
         {
-          "sounds": [
-            "./assets/sounds/water_chime.wav"
-          ]
+          "sounds": ["./assets/sounds/water_chime.wav"]
         }
       ],
       [
