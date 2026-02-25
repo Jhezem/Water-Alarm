@@ -11,11 +11,11 @@ interface GlassCardProps {
 
 export function GlassCard({ children, style }: GlassCardProps) {
   if (isAndroid) {
-    return <View style={[styles.base, style]}>{children}</View>;
+    return <View style={[styles.base, styles.androidBase, style]}>{children}</View>;
   }
 
   return (
-    <BlurView intensity={22} tint="dark" style={[styles.base, style]}>
+    <BlurView intensity={22} tint="dark" style={[styles.base, styles.iosBase, style]}>
       {children}
     </BlurView>
   );
@@ -28,6 +28,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.glassBorder,
     padding: theme.spacing.md,
+  },
+  iosBase: {
     ...theme.shadows.glass,
+  },
+  androidBase: {
+    backgroundColor: "rgba(10, 24, 52, 0.9)",
+    elevation: 0,
+    shadowOpacity: 0,
   },
 });

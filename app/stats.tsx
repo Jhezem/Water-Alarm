@@ -470,6 +470,10 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 30,
     paddingTop: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
+    backgroundColor: "rgba(8,20,45,0.96)",
+    borderColor: "rgba(120,166,255,0.26)",
+    borderWidth: 1,
+    overflow: "hidden",
   },
   navRow: {
     flexDirection: "row",
