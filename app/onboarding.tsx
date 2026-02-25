@@ -3,6 +3,7 @@ import Slider from "@react-native-community/slider";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -62,6 +63,7 @@ export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { saveSettingsAndApply } = useAppState();
+  const { t } = useTranslation();
 
   const [step, setStep] = useState(1);
   const [weightValue, setWeightValue] = useState("70");
@@ -109,11 +111,11 @@ export default function OnboardingScreen() {
 
   const weightError =
     step >= 1 && !isWeightValid
-      ? "Ingresa un peso entre 30 y 250 kg."
+      ? t("onboarding.invalidWeight")
       : undefined;
   const awakeError =
     step >= 2 && !isAwakeWindowValid
-      ? "La ventana despierto debe ser de al menos 60 minutos."
+      ? t("onboarding.invalidWindow")
       : undefined;
   const minWeight = weightUnit === "kg" ? MIN_WEIGHT_KG : Math.round(kgToLb(MIN_WEIGHT_KG));
   const maxWeight = weightUnit === "kg" ? MAX_WEIGHT_KG : Math.round(kgToLb(MAX_WEIGHT_KG));
@@ -148,7 +150,7 @@ export default function OnboardingScreen() {
 
     if (step === 1) {
       if (!isWeightValid) {
-        setErrorMessage("Revisa el peso para continuar.");
+        setErrorMessage(t("onboarding.reviewWeight"));
         return;
       }
       setStep(2);
@@ -157,7 +159,7 @@ export default function OnboardingScreen() {
 
     if (step === 2) {
       if (!isAwakeWindowValid) {
-        setErrorMessage("Ajusta los horarios para que el lapso tenga sentido.");
+        setErrorMessage(t("onboarding.reviewTimes"));
         return;
       }
       setStep(3);
@@ -165,7 +167,7 @@ export default function OnboardingScreen() {
     }
 
     if (!preview || !isWeightValid) {
-      setErrorMessage("Faltan datos validos para guardar.");
+      setErrorMessage(t("onboarding.missingData"));
       return;
     }
 
@@ -183,7 +185,7 @@ export default function OnboardingScreen() {
       const message =
         error instanceof Error
           ? error.message
-          : "No se pudo guardar la configuracion.";
+          : t("onboarding.saveError");
       setErrorMessage(message);
     } finally {
       setIsSubmitting(false);
@@ -214,30 +216,21 @@ export default function OnboardingScreen() {
         >
           {step === 1 ? (
             <View style={styles.step1Header}>
-              <Text style={styles.step2Title}>Configura tu</Text>
-              <Text style={styles.step2TitleAccent}>Alarma de Agua</Text>
-              <Text style={styles.step1Subtitle}>
-                Define tu peso y horarios para crear un plan de hidratación
-                diario
-              </Text>
+              <Text style={styles.step2Title}>{t("onboarding.titleLine1")}</Text>
+              <Text style={styles.step2TitleAccent}>{t("onboarding.titleLine2")}</Text>
+              <Text style={styles.step1Subtitle}>{t("onboarding.subtitleStep1")}</Text>
             </View>
           ) : step === 2 ? (
             <View style={styles.step2Header}>
-              <Text style={styles.step2Title}>Configura tu</Text>
-              <Text style={styles.step2TitleAccent}>Alarma de Agua</Text>
-              <Text style={styles.step2Subtitle}>
-                Define tus horarios para crear un plan de hidratacion
-                inteligente y personalizado.
-              </Text>
+              <Text style={styles.step2Title}>{t("onboarding.titleLine1")}</Text>
+              <Text style={styles.step2TitleAccent}>{t("onboarding.titleLine2")}</Text>
+              <Text style={styles.step2Subtitle}>{t("onboarding.subtitleStep2")}</Text>
             </View>
           ) : step === 3 ? (
             <View style={styles.step2Header}>
-              <Text style={styles.step2Title}>Configura tu</Text>
-              <Text style={styles.step2TitleAccent}>Alarma de Agua</Text>
-              <Text style={styles.step2Subtitle}>
-                Define tu peso y horarios para crear un plan de hidratacion
-                diario.
-              </Text>
+              <Text style={styles.step2Title}>{t("onboarding.titleLine1")}</Text>
+              <Text style={styles.step2TitleAccent}>{t("onboarding.titleLine2")}</Text>
+              <Text style={styles.step2Subtitle}>{t("onboarding.subtitleStep3")}</Text>
             </View>
           ) : (
             <SectionHeader
@@ -367,7 +360,9 @@ export default function OnboardingScreen() {
                   </Pressable>
                 </View>
                 <Text style={styles.step1Label}>
-                  SELECCIONA TU PESO ({weightUnit.toUpperCase()})
+                  {t("onboarding.selectWeight", {
+                    unit: weightUnit.toUpperCase(),
+                  })}
                 </Text>
                 <View style={styles.step1WeightRow}>
                   <Text style={styles.step1Weight}>{displayedWeight}</Text>
@@ -402,7 +397,7 @@ export default function OnboardingScreen() {
                     </Text>
                   </View>
                   <Text style={styles.weightAdjustHint}>
-                    Ajuste fino de 1 en 1
+                    {t("onboarding.fineAdjust")}
                   </Text>
                   <View style={styles.weightAdjustCol}>
                     <Pressable
@@ -424,7 +419,7 @@ export default function OnboardingScreen() {
                 <View style={styles.step1HintRow}>
                   <MaterialIcons name="info" size={16} color="#64748b" />
                   <Text style={styles.step1HintText}>
-                    Usamos este valor para calcular tu meta diaria de hidratacion.
+                    {t("onboarding.weightHint")}
                   </Text>
                 </View>
 
@@ -436,21 +431,21 @@ export default function OnboardingScreen() {
 
             {step === 2 ? (
               <View>
-                <Text style={styles.step2CardOverline}>PASO 2 DE 3</Text>
+                <Text style={styles.step2CardOverline}>{t("onboarding.step2of3")}</Text>
                 <TimeField
-                  label="Hora de despertar"
+                  label={t("onboarding.wakeLabel")}
                   value={wakeTime}
                   onChange={setWakeTime}
-                  helperText="Horario local del dispositivo."
+                  helperText={t("onboarding.localSchedule")}
                   variant="onboarding-step2"
                   icon={<Ionicons name="sunny" size={14} color="#38bdf8" />}
                 />
                 <TimeField
-                  label="Hora de dormir"
+                  label={t("onboarding.sleepLabel")}
                   value={sleepTime}
                   onChange={setSleepTime}
                   errorText={awakeError}
-                  helperText="Soporta cruce de medianoche (ej. 22:00 a 06:00)."
+                  helperText={t("onboarding.midnightHelp")}
                   variant="onboarding-step2"
                   icon={<Ionicons name="moon" size={14} color="#2dd4bf" />}
                 />
@@ -458,10 +453,12 @@ export default function OnboardingScreen() {
                   <Ionicons name="time" size={16} color="#22d3ee" />
                   <View style={styles.step2BannerTextWrap}>
                     <Text style={styles.step2BannerTitle}>
-                      Ventana despierto
+                      {t("onboarding.awakeWindow")}
                     </Text>
                     <Text style={styles.step2BannerSub}>
-                      Tiempo activo estimado: {formatWindow(awakeMinutes)}
+                      {t("onboarding.activeTime", {
+                        window: formatWindow(awakeMinutes),
+                      })}
                     </Text>
                   </View>
                 </View>
@@ -470,14 +467,14 @@ export default function OnboardingScreen() {
 
             {step === 3 && preview ? (
               <View>
-                <Text style={styles.step2CardOverline}>PASO 3 DE 3</Text>
+                <Text style={styles.step2CardOverline}>{t("onboarding.step3of3")}</Text>
                 <View style={styles.step3ToggleCard}>
                   <View>
                     <Text style={styles.step3ToggleTitle}>
-                      Activar recordatorios
+                      {t("onboarding.enableReminders")}
                     </Text>
                     <Text style={styles.step3ToggleSub}>
-                      Puedes cambiarlo luego en Settings.
+                      {t("onboarding.enableRemindersSub")}
                     </Text>
                   </View>
                   <Pressable
@@ -499,14 +496,14 @@ export default function OnboardingScreen() {
                 </View>
 
                 <View style={styles.summaryBlock}>
-                  <Text style={styles.step3PlanTitle}>Tu plan diario</Text>
+                  <Text style={styles.step3PlanTitle}>{t("onboarding.dailyPlan")}</Text>
 
                   <View style={styles.step3MetricTile}>
                     <View style={styles.step3MetricIconWrap}>
                       <Ionicons name="water" size={16} color="#22d3ee" />
                     </View>
                     <View style={styles.step3MetricTextWrap}>
-                      <Text style={styles.step3MetricLabel}>META DIARIA</Text>
+                      <Text style={styles.step3MetricLabel}>{t("onboarding.dailyGoal")}</Text>
                       <Text style={styles.step3MetricValue}>
                         {preview.dailyLiters.toFixed(2)} L
                       </Text>
@@ -521,25 +518,25 @@ export default function OnboardingScreen() {
                       <Ionicons name="wine" size={16} color="#60a5fa" />
                     </View>
                     <View style={styles.step3MetricTextWrap}>
-                      <Text style={styles.step3MetricLabel}>
-                        TOMAS (VASOS 250 ML)
-                      </Text>
+                      <Text style={styles.step3MetricLabel}>{t("onboarding.takesBy250")}</Text>
                       <Text style={styles.step3MetricValue}>
-                        {preview.reminderCount} tomas
+                        {t("onboarding.takes", { count: preview.reminderCount })}
                       </Text>
                     </View>
                   </View>
 
                   <View style={styles.step3MlTile}>
                     <Text style={styles.step3MlText}>
-                      Debes tomar {preview.mlPerReminder} ml por cada toma
+                      {t("onboarding.mlEachTake", { ml: preview.mlPerReminder })}
                     </Text>
                   </View>
 
                   <View style={styles.step3WindowRow}>
                     <Ionicons name="ellipse" size={8} color="#64748b" />
                     <Text style={styles.step3WindowText}>
-                      Ventana despierto: {formatWindow(preview.awakeMinutes)}
+                      {t("onboarding.awakeWindowFooter", {
+                        window: formatWindow(preview.awakeMinutes),
+                      })}
                     </Text>
                   </View>
                 </View>
@@ -575,12 +572,12 @@ export default function OnboardingScreen() {
               >
                 <Text style={styles.step1CtaText}>
                   {isSubmitting
-                    ? "Guardando..."
+                    ? t("onboarding.saving")
                     : step === 3
-                      ? "Guardar y activar"
+                      ? t("onboarding.saveAndEnable")
                       : step === 2
-                        ? "Continuar"
-                        : "Continuar"}
+                        ? t("onboarding.continue")
+                        : t("onboarding.continue")}
                 </Text>
                 {step === 3 ? null : (
                   <MaterialIcons
@@ -593,7 +590,9 @@ export default function OnboardingScreen() {
             </Pressable>
           ) : (
             <Button
-              label={step < 3 ? "Continuar" : "Guardar y activar"}
+              label={
+                step < 3 ? t("onboarding.continue") : t("onboarding.saveAndEnable")
+              }
               onPress={handlePrimaryPress}
               loading={isSubmitting}
             />
@@ -606,11 +605,11 @@ export default function OnboardingScreen() {
                   onPress={() => setStep((value) => value - 1)}
                   style={({ pressed }) => [pressed && styles.pressed]}
                 >
-                  <Text style={styles.step2BackText}>Volver</Text>
+                  <Text style={styles.step2BackText}>{t("onboarding.back")}</Text>
                 </Pressable>
               ) : (
                 <Button
-                  label="Volver"
+                  label={t("onboarding.back")}
                   variant="ghost"
                   onPress={() => setStep((value) => value - 1)}
                 />

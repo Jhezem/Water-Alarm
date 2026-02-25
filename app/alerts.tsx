@@ -1,6 +1,7 @@
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+﻿import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
   Pressable,
@@ -25,22 +26,7 @@ import { formatTime } from "@/utils/date";
 
 function formatReminderDate(date: Date | null): string {
   if (!date) {
-    return "Sin fecha";
-  }
-
-  const now = new Date();
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  const tomorrow = new Date(today);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const targetDay = new Date(date);
-  targetDay.setHours(0, 0, 0, 0);
-
-  if (targetDay.getTime() === today.getTime()) {
-    return `Hoy, ${formatTime(date)}`;
-  }
-  if (targetDay.getTime() === tomorrow.getTime()) {
-    return `Mañana, ${formatTime(date)}`;
+    return "—";
   }
 
   return `${date.toLocaleDateString()} ${formatTime(date)}`;
@@ -62,6 +48,7 @@ export default function AlertsScreen() {
     saveSettingsAndApply,
     reprogramReminders,
   } = useAppState();
+  const { t } = useTranslation();
 
   const [reminders, setReminders] = useState<ScheduledWaterReminder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -106,16 +93,10 @@ export default function AlertsScreen() {
         remindersEnabled: value,
       });
       await loadReminders();
-      setMessage(
-        value
-          ? "Recordatorios activados correctamente."
-          : "Recordatorios desactivados.",
-      );
+      setMessage(value ? t("alerts.enabled") : t("alerts.disabled"));
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "No se pudo actualizar el estado de recordatorios.",
+        error instanceof Error ? error.message : t("alerts.toggleError"),
       );
     } finally {
       setIsSaving(false);
@@ -128,10 +109,10 @@ export default function AlertsScreen() {
     try {
       await reprogramReminders();
       await loadReminders();
-      setMessage("Alertas reprogramadas para las próximas 24 horas.");
+      setMessage(t("alerts.reprogramDone"));
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : "No se pudo reprogramar.",
+        error instanceof Error ? error.message : t("alerts.reprogramError"),
       );
     } finally {
       setIsReprogramming(false);
@@ -143,12 +124,10 @@ export default function AlertsScreen() {
     setMessage(null);
     try {
       await sendTestWaterReminderNotification(Math.max(1, suggestedIntakeMl));
-      setMessage("Notificación de prueba enviada (2 segundos).");
+      setMessage(t("alerts.testDone"));
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "No se pudo enviar la notificación de prueba.",
+        error instanceof Error ? error.message : t("alerts.testError"),
       );
     } finally {
       setIsTesting(false);
@@ -166,13 +145,14 @@ export default function AlertsScreen() {
 
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerTitle}>Alerts</Text>
-          <Text style={styles.headerSubtitle}>
-            Gestiona tus recordatorios de hidratación
-          </Text>
+          <Text style={styles.headerTitle}>{t("alerts.title")}</Text>
+          <Text style={styles.headerSubtitle}>{t("alerts.subtitle")}</Text>
         </View>
         <Pressable
-          style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.headerIconButton,
+            pressed && styles.pressed,
+          ]}
           onPress={() => router.push("/settings")}
           hitSlop={theme.hitSlop}
         >
@@ -196,7 +176,7 @@ export default function AlertsScreen() {
                 size={18}
                 color={theme.colors.primary}
               />
-              <Text style={styles.summaryTitle}>Estado de alertas</Text>
+              <Text style={styles.summaryTitle}>{t("alerts.status")}</Text>
             </View>
             <Switch
               value={settings.remindersEnabled}
@@ -211,18 +191,18 @@ export default function AlertsScreen() {
           </View>
 
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Próxima alerta</Text>
+            <Text style={styles.summaryLabel}>{t("alerts.nextAlert")}</Text>
             <Text style={styles.summaryValue}>
               {firstReminderDate
                 ? formatReminderDate(firstReminderDate)
                 : reminders.length > 0
-                  ? "Programadas (sin hora)"
-                  : "Sin alertas"}
+                  ? t("alerts.scheduledNoTime")
+                  : t("alerts.noAlerts")}
             </Text>
           </View>
 
           <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>Programadas (24h)</Text>
+            <Text style={styles.summaryLabel}>{t("alerts.scheduled24h")}</Text>
             <Text style={styles.summaryValue}>{upcomingCount}</Text>
           </View>
         </GlassCard>
@@ -236,9 +216,15 @@ export default function AlertsScreen() {
             onPress={handleReprogram}
             disabled={isReprogramming}
           >
-            <MaterialIcons name="update" size={16} color={theme.colors.primary} />
+            <MaterialIcons
+              name="update"
+              size={16}
+              color={theme.colors.primary}
+            />
             <Text style={styles.actionLabel}>
-              {isReprogramming ? "Reprogramando..." : "Reprogramar"}
+              {isReprogramming
+                ? t("settings.reprogramming")
+                : t("alerts.reprogram")}
             </Text>
           </Pressable>
 
@@ -250,9 +236,13 @@ export default function AlertsScreen() {
             onPress={handleTest}
             disabled={isTesting}
           >
-            <MaterialIcons name="send" size={16} color={theme.colors.secondary} />
+            <MaterialIcons
+              name="send"
+              size={16}
+              color={theme.colors.secondary}
+            />
             <Text style={styles.actionLabel}>
-              {isTesting ? "Enviando..." : "Prueba"}
+              {isTesting ? t("alerts.testSending") : t("alerts.test")}
             </Text>
           </Pressable>
 
@@ -264,7 +254,7 @@ export default function AlertsScreen() {
             onPress={loadReminders}
           >
             <MaterialIcons name="refresh" size={16} color="#60a5fa" />
-            <Text style={styles.actionLabel}>Actualizar</Text>
+            <Text style={styles.actionLabel}>{t("alerts.refresh")}</Text>
           </Pressable>
         </View>
 
@@ -276,7 +266,7 @@ export default function AlertsScreen() {
 
         <GlassCard style={styles.listCard}>
           <View style={styles.listHeader}>
-            <Text style={styles.listTitle}>Alertas configuradas</Text>
+            <Text style={styles.listTitle}>{t("alerts.configured")}</Text>
             {isLoading ? (
               <ActivityIndicator color={theme.colors.primary} />
             ) : (
@@ -291,9 +281,7 @@ export default function AlertsScreen() {
                 size={20}
                 color={theme.colors.textSecondary}
               />
-              <Text style={styles.emptyText}>
-                No hay alertas activas. Actívalas o reprograma para generarlas.
-              </Text>
+              <Text style={styles.emptyText}>{t("alerts.empty")}</Text>
             </View>
           ) : (
             reminders.map((item, index) => (
@@ -309,11 +297,13 @@ export default function AlertsScreen() {
                   <Text style={styles.reminderTime}>
                     {typeof item.hour === "number" &&
                     typeof item.minute === "number"
-                      ? `Diaria, ${formatClock(item.hour, item.minute)}`
+                      ? t("alerts.dailyAt", {
+                          time: formatClock(item.hour, item.minute),
+                        })
                       : formatReminderDate(item.date)}
                   </Text>
                   <Text style={styles.reminderBody}>
-                    {item.body ?? "Hora de beber agua"}
+                    {item.body ?? t("alerts.defaultBody")}
                   </Text>
                 </View>
               </View>
@@ -323,20 +313,33 @@ export default function AlertsScreen() {
       </ScrollView>
 
       <GlassCard
-        style={[styles.bottomNav, { paddingBottom: Math.max(10, insets.bottom) }]}
+        style={[
+          styles.bottomNav,
+          { paddingBottom: Math.max(10, insets.bottom) },
+        ]}
       >
         <View style={styles.navRow}>
-          <Pressable style={styles.navItem} onPress={() => router.push("/home")}>
-            <Ionicons name="grid" size={18} color={theme.colors.textSecondary} />
-            <Text style={styles.navLabel}>Dashboard</Text>
+          <Pressable
+            style={styles.navItem}
+            onPress={() => router.push("/home")}
+          >
+            <Ionicons
+              name="grid"
+              size={18}
+              color={theme.colors.textSecondary}
+            />
+            <Text style={styles.navLabel}>{t("common.dashboard")}</Text>
           </Pressable>
-          <Pressable style={styles.navItem} onPress={() => router.push("/stats")}>
+          <Pressable
+            style={styles.navItem}
+            onPress={() => router.push("/stats")}
+          >
             <Ionicons
               name="stats-chart"
               size={18}
               color={theme.colors.textSecondary}
             />
-            <Text style={styles.navLabel}>Stats</Text>
+            <Text style={styles.navLabel}>{t("common.stats")}</Text>
           </Pressable>
           <View style={styles.navItemActive}>
             <Ionicons
@@ -344,11 +347,18 @@ export default function AlertsScreen() {
               size={18}
               color={theme.colors.primary}
             />
-            <Text style={styles.navLabelActive}>Alerts</Text>
+            <Text style={styles.navLabelActive}>{t("common.alerts")}</Text>
           </View>
-          <Pressable style={styles.navItem} onPress={() => router.push("/settings")}>
-            <Ionicons name="person" size={18} color={theme.colors.textSecondary} />
-            <Text style={styles.navLabel}>Profile</Text>
+          <Pressable
+            style={styles.navItem}
+            onPress={() => router.push("/settings")}
+          >
+            <Ionicons
+              name="person"
+              size={18}
+              color={theme.colors.textSecondary}
+            />
+            <Text style={styles.navLabel}>{t("common.profile")}</Text>
           </Pressable>
         </View>
       </GlassCard>

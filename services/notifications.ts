@@ -1,12 +1,13 @@
 ﻿import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
+import i18n from "@/i18n";
 import type { AppSettings } from "@/types/app";
 import {
   buildReminderScheduleForDate,
   calculateDailyWaterLitersFromFrankSuarez,
-  computeFeasibleReminderCountForAwakeWindow,
   computeAwakeWindowMinutes,
+  computeFeasibleReminderCountForAwakeWindow,
 } from "@/utils/hydration";
 
 Notifications.setNotificationHandler({
@@ -59,6 +60,22 @@ export async function cancelNotificationsByIds(ids: string[]): Promise<void> {
   await Promise.all(
     ids.map((id) => Notifications.cancelScheduledNotificationAsync(id)),
   );
+}
+
+export async function cancelAllWaterReminderNotifications(): Promise<void> {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  const waterIds = scheduled
+    .filter((item) => {
+      const data = item.content.data as { type?: string } | undefined;
+      return data?.type === WATER_REMINDER_TYPE;
+    })
+    .map((item) => item.identifier);
+
+  if (!waterIds.length) {
+    return;
+  }
+
+  await cancelNotificationsByIds(waterIds);
 }
 
 function buildDailyReminderClockTimes(
@@ -119,8 +136,8 @@ export async function scheduleReminderNotifications(
   for (const clockTime of dailyClockTimes) {
     const id = await Notifications.scheduleNotificationAsync({
       content: {
-        title: "Alarma de Agua",
-        body: `Hora de beber agua: ${mlPerReminder} ml`,
+        title: i18n.t("notifications.reminderTitle"),
+        body: i18n.t("notifications.reminderBody", { ml: mlPerReminder }),
         sound: "water_chime.wav",
         data: { type: WATER_REMINDER_TYPE },
       },
@@ -165,7 +182,8 @@ function buildDateFromDateComponents(
     return buildNextOccurrenceFromClock(components.hour, components.minute);
   }
 
-  const year = typeof components.year === "number" ? components.year : undefined;
+  const year =
+    typeof components.year === "number" ? components.year : undefined;
   const month =
     typeof components.month === "number" ? components.month : undefined;
   const day = typeof components.day === "number" ? components.day : undefined;
@@ -310,9 +328,8 @@ async function resolveTriggerDate(
   try {
     const schedulableTrigger =
       trigger as unknown as Notifications.SchedulableNotificationTriggerInput;
-    const nextTriggerMillis = await Notifications.getNextTriggerDateAsync(
-      schedulableTrigger,
-    );
+    const nextTriggerMillis =
+      await Notifications.getNextTriggerDateAsync(schedulableTrigger);
     if (typeof nextTriggerMillis === "number") {
       const fallbackDate = new Date(nextTriggerMillis);
       return isValidDate(fallbackDate) ? fallbackDate : null;
@@ -347,30 +364,31 @@ export async function getScheduledWaterReminders(): Promise<
     })),
   );
 
-  return reminders
-    .sort((a, b) => {
-      const aHasClock = typeof a.hour === "number" && typeof a.minute === "number";
-      const bHasClock = typeof b.hour === "number" && typeof b.minute === "number";
-      if (aHasClock && bHasClock) {
-        return a.hour! * 60 + a.minute! - (b.hour! * 60 + b.minute!);
-      }
-      if (aHasClock) {
-        return -1;
-      }
-      if (bHasClock) {
-        return 1;
-      }
-      if (!a.date && !b.date) {
-        return 0;
-      }
-      if (!a.date) {
-        return 1;
-      }
-      if (!b.date) {
-        return -1;
-      }
-      return a.date.getTime() - b.date.getTime();
-    });
+  return reminders.sort((a, b) => {
+    const aHasClock =
+      typeof a.hour === "number" && typeof a.minute === "number";
+    const bHasClock =
+      typeof b.hour === "number" && typeof b.minute === "number";
+    if (aHasClock && bHasClock) {
+      return a.hour! * 60 + a.minute! - (b.hour! * 60 + b.minute!);
+    }
+    if (aHasClock) {
+      return -1;
+    }
+    if (bHasClock) {
+      return 1;
+    }
+    if (!a.date && !b.date) {
+      return 0;
+    }
+    if (!a.date) {
+      return 1;
+    }
+    if (!b.date) {
+      return -1;
+    }
+    return a.date.getTime() - b.date.getTime();
+  });
 }
 
 export async function sendTestWaterReminderNotification(
@@ -383,8 +401,8 @@ export async function sendTestWaterReminderNotification(
 
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: "Alarma de Agua (Prueba)",
-      body: `Recordatorio de prueba: ${mlSuggestion} ml`,
+      title: i18n.t("notifications.testTitle"),
+      body: i18n.t("notifications.testBody", { ml: mlSuggestion }),
       sound: "water_chime.wav",
       data: { type: TEST_NOTIFICATION_TYPE },
     },
@@ -410,7 +428,9 @@ export async function getNextReminderDateByIds(
     scheduled
       .filter((item) => idsSet.has(item.identifier))
       .map((item) =>
-        resolveTriggerDate(item.trigger as Notifications.NotificationTriggerInput),
+        resolveTriggerDate(
+          item.trigger as Notifications.NotificationTriggerInput,
+        ),
       ),
   );
   const nextReminder = candidates

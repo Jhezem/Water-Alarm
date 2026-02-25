@@ -1,6 +1,7 @@
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -56,7 +57,12 @@ function computeElapsedAwakeMinutesNow(
   const todayWakeWindowStart = todayWake;
   const todayWakeWindowEnd = new Date(todayWakeWindowStart);
   todayWakeWindowEnd.setDate(todayWakeWindowEnd.getDate() + 1);
-  todayWakeWindowEnd.setHours(todaySleepBase.getHours(), todaySleepBase.getMinutes(), 0, 0);
+  todayWakeWindowEnd.setHours(
+    todaySleepBase.getHours(),
+    todaySleepBase.getMinutes(),
+    0,
+    0,
+  );
 
   const yesterdayWakeWindowStart = new Date(todayWakeWindowStart);
   yesterdayWakeWindowStart.setDate(yesterdayWakeWindowStart.getDate() - 1);
@@ -72,7 +78,9 @@ function computeElapsedAwakeMinutesNow(
   if (nowDate <= yesterdayWakeWindowEnd) {
     return Math.min(
       awakeTotal,
-      Math.round((nowDate.getTime() - yesterdayWakeWindowStart.getTime()) / 60000),
+      Math.round(
+        (nowDate.getTime() - yesterdayWakeWindowStart.getTime()) / 60000,
+      ),
     );
   }
 
@@ -88,7 +96,9 @@ function formatWindow(minutes: number): string {
 export default function StatsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { settings, stats, progress, nextReminder, suggestedIntakeMl } = useAppState();
+  const { settings, stats, progress, nextReminder, suggestedIntakeMl } =
+    useAppState();
+  const { t } = useTranslation();
 
   if (!settings || !stats) {
     return null;
@@ -100,26 +110,37 @@ export default function StatsScreen() {
   const completionPercent = Math.round(completion * 100);
   const remainingMl = Math.max(0, goalMl - consumedMl);
 
-  const awakeMinutes = computeAwakeWindowMinutes(settings.wakeTime, settings.sleepTime);
+  const awakeMinutes = computeAwakeWindowMinutes(
+    settings.wakeTime,
+    settings.sleepTime,
+  );
   const elapsedAwakeMinutes = computeElapsedAwakeMinutesNow(
     settings.wakeTime,
     settings.sleepTime,
     new Date(),
   );
   const expectedByNowMl =
-    awakeMinutes > 0 ? Math.round((goalMl * elapsedAwakeMinutes) / awakeMinutes) : 0;
+    awakeMinutes > 0
+      ? Math.round((goalMl * elapsedAwakeMinutes) / awakeMinutes)
+      : 0;
   const paceDeltaMl = consumedMl - expectedByNowMl;
   const paceLabel =
     paceDeltaMl >= 0
-      ? `Vas ${formatMl(paceDeltaMl)} por encima de la meta esperada`
-      : `Vas ${formatMl(Math.abs(paceDeltaMl))} por debajo de la meta esperada`;
+      ? t("statsScreen.paceAbove", { ml: formatMl(paceDeltaMl) })
+      : t("statsScreen.paceBelow", { ml: formatMl(Math.abs(paceDeltaMl)) });
 
   const intakeCount = progress.intakeEventsCount;
-  const avgPerIntake = intakeCount > 0 ? Math.round(consumedMl / intakeCount) : 0;
-  const consumedGlasses = useMemo(() => (consumedMl / 250).toFixed(1), [consumedMl]);
+  const avgPerIntake =
+    intakeCount > 0 ? Math.round(consumedMl / intakeCount) : 0;
+  const consumedGlasses = useMemo(
+    () => (consumedMl / 250).toFixed(1),
+    [consumedMl],
+  );
 
-  const expectedPercent = goalMl > 0 ? Math.min(100, (expectedByNowMl / goalMl) * 100) : 0;
-  const realPercent = goalMl > 0 ? Math.min(100, (consumedMl / goalMl) * 100) : 0;
+  const expectedPercent =
+    goalMl > 0 ? Math.min(100, (expectedByNowMl / goalMl) * 100) : 0;
+  const realPercent =
+    goalMl > 0 ? Math.min(100, (consumedMl / goalMl) * 100) : 0;
 
   return (
     <Screen style={{ paddingTop: insets.top + 14 }}>
@@ -128,15 +149,22 @@ export default function StatsScreen() {
 
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerTitle}>Stats</Text>
-          <Text style={styles.headerSubtitle}>Tu rendimiento de hidratación de hoy</Text>
+          <Text style={styles.headerTitle}>{t("statsScreen.title")}</Text>
+          <Text style={styles.headerSubtitle}>{t("statsScreen.subtitle")}</Text>
         </View>
         <Pressable
-          style={({ pressed }) => [styles.headerIconButton, pressed && styles.pressed]}
+          style={({ pressed }) => [
+            styles.headerIconButton,
+            pressed && styles.pressed,
+          ]}
           onPress={() => router.push("/settings")}
           hitSlop={theme.hitSlop}
         >
-          <Ionicons name="settings-outline" size={18} color={theme.colors.textPrimary} />
+          <Ionicons
+            name="settings-outline"
+            size={18}
+            color={theme.colors.textPrimary}
+          />
         </Pressable>
       </View>
 
@@ -145,42 +173,50 @@ export default function StatsScreen() {
         contentContainerStyle={{ paddingBottom: 130 + insets.bottom, gap: 12 }}
       >
         <GlassCard style={styles.heroCard}>
-          <Text style={styles.heroLabel}>Cumplimiento diario</Text>
+          <Text style={styles.heroLabel}>{t("statsScreen.completion")}</Text>
           <Text style={styles.heroPercent}>{completionPercent}%</Text>
           <Text style={styles.heroAmount}>
             {formatMl(consumedMl)} / {formatLitersMl(stats.dailyLiters, goalMl)}
           </Text>
           <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${completionPercent}%` }]} />
+            <View
+              style={[styles.progressFill, { width: `${completionPercent}%` }]}
+            />
           </View>
         </GlassCard>
 
         <View style={styles.grid}>
           <GlassCard style={styles.gridCard}>
-            <Text style={styles.gridLabel}>Restante</Text>
+            <Text style={styles.gridLabel}>{t("statsScreen.remaining")}</Text>
             <Text style={styles.gridValue}>{formatMl(remainingMl)}</Text>
           </GlassCard>
           <GlassCard style={styles.gridCard}>
-            <Text style={styles.gridLabel}>Promedio por toma</Text>
+            <Text style={styles.gridLabel}>{t("statsScreen.avgIntake")}</Text>
             <Text style={styles.gridValue}>{formatMl(avgPerIntake)}</Text>
           </GlassCard>
         </View>
 
         <GlassCard style={styles.card}>
           <View style={styles.cardTitleRow}>
-            <MaterialIcons name="insights" size={18} color={theme.colors.primary} />
-            <Text style={styles.cardTitle}>Ritmo vs objetivo</Text>
+            <MaterialIcons
+              name="insights"
+              size={18}
+              color={theme.colors.primary}
+            />
+            <Text style={styles.cardTitle}>{t("statsScreen.paceTitle")}</Text>
           </View>
           <View style={styles.row}>
-            <Text style={styles.rowLabel}>Esperado a esta hora</Text>
+            <Text style={styles.rowLabel}>{t("statsScreen.expectedNow")}</Text>
             <Text style={styles.rowValue}>{formatMl(expectedByNowMl)}</Text>
           </View>
           <View style={styles.row}>
-            <Text style={styles.rowLabel}>Real registrado</Text>
+            <Text style={styles.rowLabel}>{t("statsScreen.actualNow")}</Text>
             <Text style={styles.rowValue}>{formatMl(consumedMl)}</Text>
           </View>
           <View style={styles.compareTrack}>
-            <View style={[styles.compareExpected, { width: `${expectedPercent}%` }]} />
+            <View
+              style={[styles.compareExpected, { width: `${expectedPercent}%` }]}
+            />
             <View style={[styles.compareReal, { width: `${realPercent}%` }]} />
           </View>
           <Text
@@ -200,24 +236,28 @@ export default function StatsScreen() {
               size={18}
               color={theme.colors.secondary}
             />
-            <Text style={styles.cardTitle}>Datos útiles</Text>
+            <Text style={styles.cardTitle}>{t("statsScreen.usefulData")}</Text>
           </View>
           <View style={styles.row}>
-            <Text style={styles.rowLabel}>Siguiente recordatorio</Text>
+            <Text style={styles.rowLabel}>{t("statsScreen.nextReminder")}</Text>
             <Text style={styles.rowValue}>
-              {nextReminder ? formatTime(nextReminder) : "Sin alarmas"}
+              {nextReminder ? formatTime(nextReminder) : t("home.noAlarms")}
             </Text>
           </View>
           <View style={styles.row}>
-            <Text style={styles.rowLabel}>Sugerido por toma</Text>
+            <Text style={styles.rowLabel}>
+              {t("statsScreen.suggestedTake")}
+            </Text>
             <Text style={styles.rowValue}>{formatMl(suggestedIntakeMl)}</Text>
           </View>
           <View style={styles.row}>
-            <Text style={styles.rowLabel}>Ventana despierto</Text>
+            <Text style={styles.rowLabel}>{t("statsScreen.awakeWindow")}</Text>
             <Text style={styles.rowValue}>{formatWindow(awakeMinutes)}</Text>
           </View>
           <View style={styles.row}>
-            <Text style={styles.rowLabel}>Vasos de 250 ml consumidos</Text>
+            <Text style={styles.rowLabel}>
+              {t("statsScreen.glassesConsumed")}
+            </Text>
             <Text style={styles.rowValue}>{consumedGlasses}</Text>
           </View>
         </GlassCard>
@@ -226,28 +266,52 @@ export default function StatsScreen() {
       </ScrollView>
 
       <GlassCard
-        style={[styles.bottomNav, { paddingBottom: Math.max(10, insets.bottom) }]}
+        style={[
+          styles.bottomNav,
+          { paddingBottom: Math.max(10, insets.bottom) },
+        ]}
       >
         <View style={styles.navRow}>
-          <Pressable style={styles.navItem} onPress={() => router.push("/home")}>
-            <Ionicons name="grid" size={18} color={theme.colors.textSecondary} />
-            <Text style={styles.navLabel}>Dashboard</Text>
+          <Pressable
+            style={styles.navItem}
+            onPress={() => router.push("/home")}
+          >
+            <Ionicons
+              name="grid"
+              size={18}
+              color={theme.colors.textSecondary}
+            />
+            <Text style={styles.navLabel}>{t("common.dashboard")}</Text>
           </Pressable>
           <View style={styles.navItemActive}>
-            <Ionicons name="stats-chart" size={18} color={theme.colors.primary} />
-            <Text style={styles.navLabelActive}>Stats</Text>
+            <Ionicons
+              name="stats-chart"
+              size={18}
+              color={theme.colors.primary}
+            />
+            <Text style={styles.navLabelActive}>{t("common.stats")}</Text>
           </View>
-          <Pressable style={styles.navItem} onPress={() => router.push("/alerts")}>
+          <Pressable
+            style={styles.navItem}
+            onPress={() => router.push("/alerts")}
+          >
             <Ionicons
               name="notifications"
               size={18}
               color={theme.colors.textSecondary}
             />
-            <Text style={styles.navLabel}>Alerts</Text>
+            <Text style={styles.navLabel}>{t("common.alerts")}</Text>
           </Pressable>
-          <Pressable style={styles.navItem} onPress={() => router.push("/settings")}>
-            <Ionicons name="person" size={18} color={theme.colors.textSecondary} />
-            <Text style={styles.navLabel}>Profile</Text>
+          <Pressable
+            style={styles.navItem}
+            onPress={() => router.push("/settings")}
+          >
+            <Ionicons
+              name="person"
+              size={18}
+              color={theme.colors.textSecondary}
+            />
+            <Text style={styles.navLabel}>{t("common.profile")}</Text>
           </Pressable>
         </View>
       </GlassCard>

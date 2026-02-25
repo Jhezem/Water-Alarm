@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   LayoutAnimation,
   Modal,
@@ -54,6 +55,7 @@ export default function HomeScreen() {
     remainingReminderCount,
     incrementIntake,
   } = useAppState();
+  const { t } = useTranslation();
 
   const [isAddingIntake, setIsAddingIntake] = useState(false);
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -75,7 +77,7 @@ export default function HomeScreen() {
 
     const value = Number(customAmount);
     if (!Number.isFinite(value) || value <= 0) {
-      return "Ingresa una cantidad valida en ml.";
+      return t("home.customAmountInvalid");
     }
 
     return null;
@@ -85,12 +87,14 @@ export default function HomeScreen() {
     return (
       <Screen>
         <View style={styles.emptyState}>
-          <Text style={styles.emptyTitle}>Aun no hay configuracion.</Text>
+          <Text style={styles.emptyTitle}>{t("home.empty")}</Text>
           <Pressable
             style={styles.simpleAction}
             onPress={() => router.replace("/onboarding")}
           >
-            <Text style={styles.simpleActionLabel}>Ir a onboarding</Text>
+            <Text style={styles.simpleActionLabel}>
+              {t("home.goOnboarding")}
+            </Text>
           </Pressable>
         </View>
       </Screen>
@@ -135,8 +139,8 @@ export default function HomeScreen() {
 
       <View style={styles.header}>
         <View>
-          <Text style={styles.headerTitle}>Inicio</Text>
-          <Text style={styles.headerSubtitle}>Mantente hidratado hoy</Text>
+          <Text style={styles.headerTitle}>{t("home.title")}</Text>
+          <Text style={styles.headerSubtitle}>{t("home.subtitle")}</Text>
         </View>
 
         <Pressable
@@ -183,15 +187,15 @@ export default function HomeScreen() {
               </Text>
             </Text>
             <Text style={styles.metricHint}>
-              Siguiente recordatorio:{" "}
-              {nextReminder ? formatTime(nextReminder) : "Sin alarmas"}
+              {t("home.nextReminder")}:{" "}
+              {nextReminder ? formatTime(nextReminder) : t("home.noAlarms")}
             </Text>
           </View>
         </View>
 
         <PrimaryGradientButton
-          subtitle="Siguiente toma"
-          title={`Tomar ${suggestedIntakeMl} ml`}
+          subtitle={t("home.nextTake")}
+          title={t("home.take", { ml: suggestedIntakeMl })}
           onPress={() => setIsModalVisible(true)}
           disabled={isAddingIntake}
         />
@@ -206,10 +210,10 @@ export default function HomeScreen() {
                   color={theme.colors.primary}
                 />
               }
-              label="Tomas totales"
+              label={t("home.totalTakes")}
             />
             <Text style={styles.gridMetric}>
-              {progress.intakeEventsCount} de {stats.reminderCount}
+              {progress.intakeEventsCount} {t("of")} {stats.reminderCount}
             </Text>
           </GlassCard>
 
@@ -222,7 +226,7 @@ export default function HomeScreen() {
                   color={theme.colors.secondary}
                 />
               }
-              label="Restante hoy"
+              label={t("home.remainingToday")}
             />
             <Text style={styles.gridMetric}>
               {formatMl(Math.max(0, stats.dailyMl - consumedMl))}
@@ -238,20 +242,20 @@ export default function HomeScreen() {
                 size={18}
                 color={theme.colors.primary}
               />
-              <Text style={styles.planTitle}>Plan de hoy</Text>
+              <Text style={styles.planTitle}>{t("home.todayPlan")}</Text>
             </View>
             <View style={styles.badge}>
-              <Text style={styles.badgeLabel}>Activo</Text>
+              <Text style={styles.badgeLabel}>{t("home.active")}</Text>
             </View>
           </View>
 
           <View style={styles.planRow}>
-            <Text style={styles.planLabel}>Tomas restantes</Text>
+            <Text style={styles.planLabel}>{t("home.remainingTakes")}</Text>
             <Text style={styles.planValue}>{remainingReminderCount}</Text>
           </View>
 
           <View style={styles.planRow}>
-            <Text style={styles.planLabel}>Meta diaria</Text>
+            <Text style={styles.planLabel}>{t("home.dailyGoal")}</Text>
             <Text style={styles.planValue}>
               {formatDailyGoal(stats.dailyLiters, stats.dailyMl)}
             </Text>
@@ -264,7 +268,7 @@ export default function HomeScreen() {
           </View>
 
           <View style={styles.planRow}>
-            <Text style={styles.planLabel}>Horario actual</Text>
+            <Text style={styles.planLabel}>{t("home.currentSchedule")}</Text>
             <Text style={styles.planValue}>
               {settings.wakeTime} - {settings.sleepTime}
             </Text>
@@ -295,15 +299,18 @@ export default function HomeScreen() {
         <View style={styles.navRow}>
           <View style={styles.navItemActive}>
             <Ionicons name="grid" size={18} color={theme.colors.primary} />
-            <Text style={styles.navLabelActive}>Dashboard</Text>
+            <Text style={styles.navLabelActive}>{t("common.dashboard")}</Text>
           </View>
-          <Pressable style={styles.navItem} onPress={() => router.push("/stats")}>
+          <Pressable
+            style={styles.navItem}
+            onPress={() => router.push("/stats")}
+          >
             <Ionicons
               name="stats-chart"
               size={18}
               color={theme.colors.textSecondary}
             />
-            <Text style={styles.navLabel}>Stats</Text>
+            <Text style={styles.navLabel}>{t("common.stats")}</Text>
           </Pressable>
           <Pressable
             style={styles.navItem}
@@ -314,7 +321,7 @@ export default function HomeScreen() {
               size={18}
               color={theme.colors.textSecondary}
             />
-            <Text style={styles.navLabel}>Alerts</Text>
+            <Text style={styles.navLabel}>{t("common.alerts")}</Text>
           </Pressable>
           <Pressable
             style={styles.navItem}
@@ -325,7 +332,7 @@ export default function HomeScreen() {
               size={18}
               color={theme.colors.textSecondary}
             />
-            <Text style={styles.navLabel}>Profile</Text>
+            <Text style={styles.navLabel}>{t("common.profile")}</Text>
           </Pressable>
         </View>
       </GlassCard>
@@ -344,16 +351,16 @@ export default function HomeScreen() {
                 <Ionicons name="water" size={20} color={theme.colors.primary} />
               </View>
 
-              <Text style={styles.modalTitle}>Confirmar toma</Text>
+              <Text style={styles.modalTitle}>{t("home.confirmIntake")}</Text>
               <Text style={styles.modalDescription}>
-                Cantidad sugerida:{" "}
+                {t("home.suggestedAmount")}:{" "}
                 <Text style={styles.modalDescriptionAccent}>
                   {suggestedIntakeMl} ml
                 </Text>
                 .
               </Text>
               <Text style={styles.modalDescription}>
-                Puedes registrar otra cantidad si tomaste diferente.
+                {t("home.customAmountHelp")}
               </Text>
 
               <Pressable
@@ -370,13 +377,13 @@ export default function HomeScreen() {
                   <Text style={styles.modalPrimaryLabel}>
                     {isAddingIntake
                       ? "Guardando..."
-                      : `Si, tome ${suggestedIntakeMl} ml`}
+                      : t("home.yesDrank", { ml: suggestedIntakeMl })}
                   </Text>
                 </LinearGradient>
               </Pressable>
 
               <Text style={styles.modalInputLabel}>
-                CANTIDAD PERSONALIZADA (ML)
+                {t("home.customAmountLabel")}
               </Text>
               <View
                 style={[
@@ -388,7 +395,7 @@ export default function HomeScreen() {
                   value={customAmount}
                   onChangeText={setCustomAmount}
                   keyboardType="numeric"
-                  placeholder="Ej. 220"
+                  placeholder={t("home.customAmountPlaceholder")}
                   placeholderTextColor={theme.colors.textSecondary}
                   style={styles.modalInput}
                 />
@@ -415,7 +422,7 @@ export default function HomeScreen() {
                 }
               >
                 <Text style={styles.modalSecondaryLabel}>
-                  Registrar cantidad
+                  {t("home.registerAmount")}
                 </Text>
               </Pressable>
 
@@ -426,7 +433,7 @@ export default function HomeScreen() {
                 ]}
                 onPress={closeModal}
               >
-                <Text style={styles.modalGhostLabel}>Cancelar</Text>
+                <Text style={styles.modalGhostLabel}>{t("common.cancel")}</Text>
               </Pressable>
             </GlassCard>
           </View>

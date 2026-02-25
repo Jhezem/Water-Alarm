@@ -5,6 +5,7 @@ import DateTimePicker, {
 import Slider from "@react-native-community/slider";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   Alert,
   Modal,
@@ -19,6 +20,12 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAppState } from "@/hooks/use-app-state";
+import { useLanguage } from "@/hooks/use-language";
+import {
+  LANGUAGE_LABELS,
+  SUPPORTED_LANGUAGES,
+  type SupportedLanguage,
+} from "@/i18n/resources";
 import { showSettingsSavedInterstitial } from "@/services/ads";
 import { GlassCard } from "@/src/components/ui/GlassCard";
 import { Screen } from "@/src/components/ui/Screen";
@@ -61,6 +68,8 @@ export default function SettingsScreen() {
     reprogramReminders,
     resetDailyProgress,
   } = useAppState();
+  const { language, setLanguage } = useLanguage();
+  const { t } = useTranslation();
 
   const [weightValue, setWeightValue] = useState("70");
   const [weightUnit, setWeightUnit] = useState<WeightUnit>("kg");
@@ -200,7 +209,7 @@ export default function SettingsScreen() {
 
   const handleSave = async () => {
     if (weightError) {
-      setMessage("Corrige los campos antes de guardar.");
+      setMessage(t("settings.fixBeforeSave"));
       return;
     }
 
@@ -216,12 +225,12 @@ export default function SettingsScreen() {
         remindersEnabled,
       });
       await showSettingsSavedInterstitial();
-      setMessage("Configuracion actualizada.");
+      setMessage(t("settings.updated"));
     } catch (error) {
       const errorMessage =
         error instanceof Error
           ? error.message
-          : "No se pudo actualizar la configuracion.";
+          : t("settings.saveError");
       setMessage(errorMessage);
     } finally {
       setIsSaving(false);
@@ -234,10 +243,10 @@ export default function SettingsScreen() {
 
     try {
       await reprogramReminders();
-      setMessage("Recordatorios reprogramados.");
+      setMessage(t("settings.reprogrammed"));
     } catch (error) {
       const errorMessage =
-        error instanceof Error ? error.message : "No se pudo reprogramar.";
+        error instanceof Error ? error.message : t("settings.reprogramError");
       setMessage(errorMessage);
     } finally {
       setIsReprogramming(false);
@@ -245,25 +254,21 @@ export default function SettingsScreen() {
   };
 
   const handleResetProgress = () => {
-    Alert.alert(
-      "Restablecer progreso",
-      "Se reiniciara el consumo registrado de hoy. ¿Deseas continuar?",
-      [
-        { text: "Cancelar", style: "cancel" },
-        {
-          text: "Restablecer",
-          style: "destructive",
-          onPress: async () => {
-            try {
-              await resetDailyProgress();
-              setMessage("Progreso diario restablecido.");
-            } catch {
-              setMessage("No se pudo restablecer el progreso.");
-            }
-          },
+    Alert.alert(t("settings.resetProgressTitle"), t("settings.resetProgressMsg"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("settings.resetProgressTitle"),
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await resetDailyProgress();
+            setMessage(t("settings.resetProgressDone"));
+          } catch {
+            setMessage(t("settings.resetProgressError"));
+          }
         },
-      ],
-    );
+      },
+    ]);
   };
 
   return (
@@ -288,7 +293,7 @@ export default function SettingsScreen() {
           />
         </Pressable>
 
-        <Text style={styles.title}>Ajustes</Text>
+        <Text style={styles.title}>{t("settings.title")}</Text>
         <View style={styles.headerSpacer} />
       </View>
 
@@ -298,14 +303,43 @@ export default function SettingsScreen() {
       >
         <View style={styles.introBlock}>
           <Text style={styles.subtitle}>
-            Personaliza tus parametros para optimizar tu hidratacion diaria.
+            {t("settings.subtitle")}
           </Text>
         </View>
 
         <GlassCard style={styles.mainCard}>
           <View style={styles.sectionBlock}>
             <View style={styles.sectionHeaderRow}>
-              <Text style={styles.sectionLabel}>Cantidad por toma</Text>
+              <Text style={styles.sectionLabel}>{t("settings.language")}</Text>
+            </View>
+            <Text style={styles.hintText}>{t("settings.languageSubtitle")}</Text>
+            <View style={styles.languageRow}>
+              {SUPPORTED_LANGUAGES.map((code) => (
+                <Pressable
+                  key={code}
+                  onPress={() => setLanguage(code as SupportedLanguage)}
+                  style={({ pressed }) => [
+                    styles.languageChip,
+                    language === code && styles.languageChipActive,
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.languageChipText,
+                      language === code && styles.languageChipTextActive,
+                    ]}
+                  >
+                    {LANGUAGE_LABELS[code]}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.sectionBlock}>
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionLabel}>{t("settings.intakePerTake")}</Text>
               <Text style={styles.takeValue}>
                 {suggestedIntakeMl} <Text style={styles.takeUnit}>ml</Text>
               </Text>
@@ -321,13 +355,13 @@ export default function SettingsScreen() {
             </View>
 
             <Text style={styles.hintText}>
-              Sugerencia basada en tu peso y actividad.
+              {t("settings.intakeHint")}
             </Text>
           </View>
 
           <View style={styles.sectionBlock}>
             <View style={styles.sectionHeaderRow}>
-              <Text style={styles.sectionLabel}>Peso corporal</Text>
+              <Text style={styles.sectionLabel}>{t("settings.bodyWeight")}</Text>
               <View style={styles.weightBadge}>
                 <Text style={styles.weightBadgeText}>
                   {displayedWeight} {weightUnit}
@@ -441,7 +475,7 @@ export default function SettingsScreen() {
 
           <View style={styles.timeGrid}>
             <View style={styles.timeCol}>
-              <Text style={styles.timeLabel}>Despertar</Text>
+              <Text style={styles.timeLabel}>{t("settings.wake")}</Text>
               <Pressable
                 onPress={() => openTimePicker("wake")}
                 style={({ pressed }) => [
@@ -455,7 +489,7 @@ export default function SettingsScreen() {
             </View>
 
             <View style={styles.timeCol}>
-              <Text style={styles.timeLabel}>Dormir</Text>
+              <Text style={styles.timeLabel}>{t("settings.sleep")}</Text>
               <Pressable
                 onPress={() => openTimePicker("sleep")}
                 style={({ pressed }) => [
@@ -471,9 +505,9 @@ export default function SettingsScreen() {
 
           <View style={styles.toggleRow}>
             <View>
-              <Text style={styles.toggleTitle}>Recordatorios activos</Text>
+              <Text style={styles.toggleTitle}>{t("settings.remindersEnabled")}</Text>
               <Text style={styles.toggleSubtitle}>
-                Alertas automaticas durante el dia
+                {t("settings.remindersEnabledSub")}
               </Text>
             </View>
             <Switch
@@ -502,7 +536,7 @@ export default function SettingsScreen() {
           onPress={handleSave}
         >
           <Text style={styles.primaryButtonText}>
-            {isSaving ? "Guardando..." : "Guardar cambios"}
+            {isSaving ? t("settings.saving") : t("settings.saveChanges")}
           </Text>
           <MaterialIcons
             name="check-circle"
@@ -519,7 +553,7 @@ export default function SettingsScreen() {
           onPress={handleReprogram}
         >
           <Text style={styles.secondaryButtonText}>
-            {isReprogramming ? "Reprogramando..." : "Reprogramar recordatorios"}
+            {isReprogramming ? t("settings.reprogramming") : t("settings.reprogram")}
           </Text>
         </Pressable>
 
@@ -531,7 +565,7 @@ export default function SettingsScreen() {
           onPress={handleResetProgress}
         >
           <MaterialIcons name="history" size={16} color="#fb7185" />
-          <Text style={styles.resetText}>Restablecer progreso del dia</Text>
+          <Text style={styles.resetText}>{t("settings.resetProgress")}</Text>
         </Pressable>
       </ScrollView>
 
@@ -545,8 +579,8 @@ export default function SettingsScreen() {
             <GlassCard style={styles.modalCard}>
               <Text style={styles.modalTitle}>
                 {activeTimeField === "wake"
-                  ? "Hora de despertar"
-                  : "Hora de dormir"}
+                  ? t("settings.wakeTimeTitle")
+                  : t("settings.sleepTimeTitle")}
               </Text>
               <DateTimePicker
                 value={pickerDate}
@@ -560,13 +594,13 @@ export default function SettingsScreen() {
                   style={styles.modalGhostButton}
                   onPress={closeTimePicker}
                 >
-                  <Text style={styles.modalGhostText}>Cancelar</Text>
+                  <Text style={styles.modalGhostText}>{t("common.cancel")}</Text>
                 </Pressable>
                 <Pressable
                   style={styles.modalPrimaryButton}
                   onPress={confirmTimePicker}
                 >
-                  <Text style={styles.modalPrimaryText}>Confirmar</Text>
+                  <Text style={styles.modalPrimaryText}>{t("common.confirm")}</Text>
                 </Pressable>
               </View>
             </GlassCard>
@@ -675,6 +709,33 @@ const styles = StyleSheet.create({
     color: theme.colors.textSecondary,
     fontSize: 12,
     fontStyle: "italic",
+  },
+  languageRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  languageChip: {
+    minHeight: 34,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(100,116,139,0.4)",
+    paddingHorizontal: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(30,41,59,0.45)",
+  },
+  languageChipActive: {
+    backgroundColor: "rgba(59,130,246,0.2)",
+    borderColor: theme.colors.primary,
+  },
+  languageChipText: {
+    color: theme.colors.textSecondary,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  languageChipTextActive: {
+    color: theme.colors.primary,
   },
   weightBadge: {
     backgroundColor: "rgba(59,130,246,0.16)",
@@ -924,3 +985,4 @@ const styles = StyleSheet.create({
     opacity: 0.82,
   },
 });
+

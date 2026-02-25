@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { AppProgress, AppSettings, HydrationStats, PersistedAppState } from '@/types/app';
 import { loadPersistedState, savePersistedState, saveScheduledNotificationIds } from '@/storage/app-storage';
@@ -9,11 +9,12 @@ import {
 } from '@/utils/hydration';
 import { getLocalDateKey } from '@/utils/date';
 import {
-  cancelNotificationsByIds,
+  cancelAllWaterReminderNotifications,
   configureNotificationChannel,
   getNextReminderDateByIds,
   scheduleReminderNotifications,
 } from '@/services/notifications';
+import { useLanguage } from '@/hooks/use-language';
 
 interface AppStateContextValue {
   isLoading: boolean;
@@ -85,9 +86,11 @@ function calculateSuggestedIntakeMl(progress: AppProgress, stats: HydrationStats
 }
 
 export function AppStateProvider({ children }: { children: React.ReactNode }) {
+  const { language } = useLanguage();
   const [isLoading, setIsLoading] = useState(true);
   const [persistedState, setPersistedState] = useState<PersistedAppState | null>(null);
   const [nextReminder, setNextReminder] = useState<Date | null>(null);
+  const previousLanguageRef = useRef(language);
 
   const todayKey = getLocalDateKey();
   const persistedSettings = persistedState?.settings ?? null;
@@ -154,7 +157,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
           const normalizedProgress = normalizeProgressForDate(withCurrentDate.progress, getLocalDateKey());
           const suggestedMl = calculateSuggestedIntakeMl(normalizedProgress, derivedStats) || derivedStats.mlPerReminder;
 
-          await cancelNotificationsByIds(withCurrentDate.scheduledNotificationIds);
+          await cancelAllWaterReminderNotifications();
           const ids = await scheduleReminderNotifications(withCurrentDate.settings, suggestedMl);
           const refreshedState: PersistedAppState = {
             ...withCurrentDate,
@@ -185,7 +188,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         progress: normalizedProgress,
       };
 
-      await cancelNotificationsByIds(baseState.scheduledNotificationIds);
+      await cancelAllWaterReminderNotifications();
 
       let ids: string[] = [];
       if (nextSettings.remindersEnabled && nextStats) {
@@ -224,7 +227,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
       let ids = persistedState.scheduledNotificationIds;
       if (settings.remindersEnabled) {
-        await cancelNotificationsByIds(ids);
+        await cancelAllWaterReminderNotifications();
         const updatedSuggested = calculateSuggestedIntakeMl(updatedProgress, stats) || stats.mlPerReminder;
         ids = await scheduleReminderNotifications(settings, updatedSuggested);
       }
@@ -264,7 +267,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    await cancelNotificationsByIds(persistedState.scheduledNotificationIds);
+    await cancelAllWaterReminderNotifications();
 
     const ids = persistedState.settings.remindersEnabled
       ? await scheduleReminderNotifications(
@@ -281,6 +284,38 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setPersistedState(nextState);
     await syncNextReminder(ids);
   }, [persistedState, stats, syncNextReminder]);
+
+  useEffect(() => {
+    if (previousLanguageRef.current === language) {
+      return;
+    }
+    previousLanguageRef.current = language;
+
+    async function refreshReminderLanguage() {
+      if (!persistedState || !persistedState.settings || !stats) {
+        return;
+      }
+
+      await cancelAllWaterReminderNotifications();
+
+      const ids = persistedState.settings.remindersEnabled
+        ? await scheduleReminderNotifications(
+            persistedState.settings,
+            calculateSuggestedIntakeMl(persistedState.progress, stats) || stats.mlPerReminder,
+          )
+        : [];
+
+      await saveScheduledNotificationIds(ids);
+      const nextState: PersistedAppState = {
+        ...persistedState,
+        scheduledNotificationIds: ids,
+      };
+      setPersistedState(nextState);
+      await syncNextReminder(ids);
+    }
+
+    void refreshReminderLanguage();
+  }, [language, persistedState, stats, syncNextReminder]);
 
   const value: AppStateContextValue = {
     isLoading,

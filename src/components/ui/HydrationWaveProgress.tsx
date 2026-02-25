@@ -1,6 +1,6 @@
-import { useEffect, useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { StyleSheet, Text, View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedProps,
@@ -9,7 +9,14 @@ import Animated, {
   useSharedValue,
   withRepeat,
   withTiming,
-} from 'react-native-reanimated';
+} from "react-native-reanimated";
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient,
+  Path,
+  Stop,
+} from "react-native-svg";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -29,14 +36,14 @@ interface HydrationWaveProgressProps {
 }
 
 const defaultColors: HydrationWaveProgressColors = {
-  waterTop: '#33D6E6',
-  waterBottom: '#3B82F6',
-  ring: '#2E5FB3',
-  background: '#0E1E3E',
+  waterTop: "#33D6E6",
+  waterBottom: "#3B82F6",
+  ring: "#2E5FB3",
+  background: "#0E1E3E",
 };
 
 function clampProgress(value: number): number {
-  'worklet';
+  "worklet";
   return Math.max(0, Math.min(1, value));
 }
 
@@ -76,6 +83,7 @@ export function HydrationWaveProgress({
   colors = defaultColors,
 }: HydrationWaveProgressProps) {
   const clampedProgress = Math.max(0, Math.min(1, progress));
+  const { t } = useTranslation();
 
   const center = size / 2;
   const ringRadius = center - strokeWidth / 2;
@@ -93,12 +101,14 @@ export function HydrationWaveProgress({
   const wavelength = 58;
 
   const waveFrontPath = useMemo(
-    () => buildWavePath(waveWidth, waveHeight, 16, waveAmplitudeFront, wavelength),
+    () =>
+      buildWavePath(waveWidth, waveHeight, 16, waveAmplitudeFront, wavelength),
     [waveWidth, waveHeight],
   );
 
   const waveBackPath = useMemo(
-    () => buildWavePath(waveWidth, waveHeight, 18, waveAmplitudeBack, wavelength),
+    () =>
+      buildWavePath(waveWidth, waveHeight, 18, waveAmplitudeBack, wavelength),
     [waveWidth, waveHeight],
   );
 
@@ -168,7 +178,8 @@ export function HydrationWaveProgress({
             borderRadius: waterDiameter / 2,
             backgroundColor: colors.background,
           },
-        ]}>
+        ]}
+      >
         <Animated.View
           pointerEvents="none"
           style={[
@@ -178,12 +189,27 @@ export function HydrationWaveProgress({
               height: waveHeight,
             },
             backWaveStyle,
-          ]}>
+          ]}
+        >
           <Svg width={waveWidth} height={waveHeight}>
             <Defs>
-              <LinearGradient id="waveBackGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                <Stop offset="0%" stopColor={colors.waterTop} stopOpacity={0.65} />
-                <Stop offset="100%" stopColor={colors.waterBottom} stopOpacity={0.7} />
+              <LinearGradient
+                id="waveBackGradient"
+                x1="0%"
+                y1="0%"
+                x2="0%"
+                y2="100%"
+              >
+                <Stop
+                  offset="0%"
+                  stopColor={colors.waterTop}
+                  stopOpacity={0.65}
+                />
+                <Stop
+                  offset="100%"
+                  stopColor={colors.waterBottom}
+                  stopOpacity={0.7}
+                />
               </LinearGradient>
             </Defs>
             <Path d={waveBackPath} fill="url(#waveBackGradient)" />
@@ -199,12 +225,27 @@ export function HydrationWaveProgress({
               height: waveHeight,
             },
             frontWaveStyle,
-          ]}>
+          ]}
+        >
           <Svg width={waveWidth} height={waveHeight}>
             <Defs>
-              <LinearGradient id="waveFrontGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                <Stop offset="0%" stopColor={colors.waterTop} stopOpacity={0.95} />
-                <Stop offset="100%" stopColor={colors.waterBottom} stopOpacity={0.95} />
+              <LinearGradient
+                id="waveFrontGradient"
+                x1="0%"
+                y1="0%"
+                x2="0%"
+                y2="100%"
+              >
+                <Stop
+                  offset="0%"
+                  stopColor={colors.waterTop}
+                  stopOpacity={0.95}
+                />
+                <Stop
+                  offset="100%"
+                  stopColor={colors.waterBottom}
+                  stopOpacity={0.95}
+                />
               </LinearGradient>
             </Defs>
             <Path d={waveFrontPath} fill="url(#waveFrontGradient)" />
@@ -240,7 +281,7 @@ export function HydrationWaveProgress({
       {showText ? (
         <View style={styles.textCenter} pointerEvents="none">
           <Text style={styles.percentText}>{percentLabel}</Text>
-          <Text style={styles.captionText}>META DIARIA</Text>
+          <Text style={styles.captionText}>{t("home.dailyGoal")}</Text>
         </View>
       ) : null}
     </View>
@@ -249,36 +290,36 @@ export function HydrationWaveProgress({
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
   },
   waterMask: {
-    position: 'absolute',
-    overflow: 'hidden',
+    position: "absolute",
+    overflow: "hidden",
   },
   waveLayer: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     top: 0,
   },
   textCenter: {
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   percentText: {
-    color: '#EAF2FF',
+    color: "#EAF2FF",
     fontSize: 42,
-    fontWeight: '800',
+    fontWeight: "800",
     letterSpacing: -0.7,
     lineHeight: 46,
   },
   captionText: {
     marginTop: 2,
-    color: '#55E2D2',
+    color: "#55E2D2",
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: "800",
     letterSpacing: 0.9,
-    textTransform: 'uppercase',
+    textTransform: "uppercase",
   },
 });

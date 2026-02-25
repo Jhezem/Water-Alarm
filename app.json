@@ -21,7 +21,9 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "permissions": ["POST_NOTIFICATIONS"],
+      "permissions": [
+        "POST_NOTIFICATIONS"
+      ],
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.jairopy.wateralarm"
@@ -47,7 +49,9 @@
       [
         "expo-notifications",
         {
-          "sounds": ["./assets/sounds/water_chime.wav"]
+          "sounds": [
+            "./assets/sounds/water_chime.wav"
+          ]
         }
       ],
       [
@@ -55,7 +59,8 @@
         {
           "androidAppId": "ca-app-pub-6988057616969986~7116954830"
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "experiments": {
       "typedRoutes": true,
